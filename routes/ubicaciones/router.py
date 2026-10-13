@@ -9,10 +9,7 @@ from schemas.geoespacial import UbicacionCreate, UbicacionRespuesta
 
 router = APIRouter()
 
-
-# ============================================================
 # CREAR UBICACION
-# ============================================================
 
 @router.post(
     "",
@@ -23,10 +20,6 @@ def crear_ubicacion(
     datos: UbicacionCreate,
     db: Session = Depends(get_db)
 ):
-
-    # --------------------------------------------------------
-    # Crear geometría POINT a partir de latitud y longitud
-    # --------------------------------------------------------
 
     try:
         geom = db.execute(
@@ -55,10 +48,6 @@ def crear_ubicacion(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Coordenadas inválidas"
         )
-
-    # --------------------------------------------------------
-    # Crear ubicación
-    # --------------------------------------------------------
 
     ubicacion = Ubicacion(
         nombre=datos.nombre,
@@ -92,9 +81,7 @@ def crear_ubicacion(
     return ubicacion
 
 
-# ============================================================
 # LISTAR UBICACIONES
-# ============================================================
 
 @router.get("")
 def listar_ubicaciones(
@@ -131,9 +118,7 @@ def listar_ubicaciones(
     }
 
 
-# ============================================================
 # OBTENER UBICACION
-# ============================================================
 
 @router.get(
     "/{ubicacion_id}",
@@ -158,9 +143,7 @@ def obtener_ubicacion(
 
     return ubicacion
 
-# ============================================================
 # ELIMINAR UBICACION
-# ============================================================
 
 @router.delete(
     "/{ubicacion_id}",

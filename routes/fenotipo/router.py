@@ -19,7 +19,6 @@ def crear_muestra_nutrimental(
     muestra: schemes.MuestraNutrimentalCreate,
     db: Session = Depends(get_db)
 ):
-    # Verificar que no exista el código de muestra
     existente = (
         db.query(MuestraNutrimental)
         .filter(
@@ -35,9 +34,6 @@ def crear_muestra_nutrimental(
         )
 
     try:
-        # ==========================
-        # 1. Crear la muestra
-        # ==========================
 
         db_muestra = MuestraNutrimental(
             codigo_muestra=muestra.codigo_muestra,
@@ -54,13 +50,7 @@ def crear_muestra_nutrimental(
 
         db.add(db_muestra)
 
-        # Genera el ID de la muestra antes de crear
-        # las submuestras
         db.flush()
-
-        # ==========================
-        # 2. Crear submuestras
-        # ==========================
 
         for submuestra in muestra.submuestras:
 
@@ -77,15 +67,11 @@ def crear_muestra_nutrimental(
 
             db.add(db_submuestra)
 
-        # ==========================
-        # 3. Guardar todo
-        # ==========================
 
         db.commit()
 
         db.refresh(db_muestra)
 
-        # Obtener las submuestras creadas
         submuestras = (
             db.query(SubmuestraNutrimental)
             .filter(
@@ -97,9 +83,6 @@ def crear_muestra_nutrimental(
             .all()
         )
 
-        # ==========================
-        # 4. Construir respuesta
-        # ==========================
 
         return {
             "id": db_muestra.id,

@@ -42,6 +42,9 @@ evidencias_fenotipicas_collection = mongo_db[
     "evidencias_fenotipicas"
 ]
 
+germoplasma_imagenes_collection = mongo_db[
+"germoplasma_imagenes"
+]
 
 def verificar_mongo():
     mongo_client.admin.command("ping")

@@ -20,9 +20,7 @@ from schemas.usuarios import Rol
 router = APIRouter()
 
 
-# ============================================================
 # CREAR PARCELA
-# ============================================================
 
 @router.post(
     "",
@@ -51,15 +49,7 @@ def crear_parcela(
 ):
     rol = str(usuario_actual["rol"])
 
-    # ============================================================
-    # DETERMINAR PRODUCTOR
-    # ============================================================
-
     productor_id = datos.productor_id
-
-    # ============================================================
-    # PRODUCTOR
-    # ============================================================
 
     if rol == Rol.productor.value:
 
@@ -77,12 +67,7 @@ def crear_parcela(
                 detail="El usuario productor no tiene un perfil de productor registrado"
             )
 
-        # El backend obtiene automáticamente el productor
         productor_id = productor_usuario.productor_id
-
-    # ============================================================
-    # TÉCNICO DE CAMPO
-    # ============================================================
 
     elif rol == Rol.tecnico_campo.value:
 
@@ -122,10 +107,6 @@ def crear_parcela(
                 detail="El productor no está asignado a este técnico de campo"
             )
 
-    # ============================================================
-    # VERIFICAR QUE EL PRODUCTOR EXISTA
-    # ============================================================
-
     productor = (
         db.query(Productor)
         .filter(Productor.id == productor_id)
@@ -137,10 +118,6 @@ def crear_parcela(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Productor no encontrado"
         )
-
-    # ============================================================
-    # CREAR PARCELA
-    # ============================================================
 
     try:
 
@@ -206,10 +183,6 @@ def crear_parcela(
             detail=str(e)
         )
 
-    # ============================================================
-    # RECUPERAR PARCELA
-    # ============================================================
-
     parcela = (
         db.query(Parcela)
         .filter(Parcela.id == parcela_id)
@@ -248,9 +221,8 @@ def crear_parcela(
         "creado_en": parcela.creado_en,
         "actualizado_en": parcela.actualizado_en,
     }
-# ============================================================
+
 # LISTAR PARCELAS
-# ============================================================
 
 @router.get(
     "",
@@ -301,9 +273,7 @@ def listar_parcelas(
 
     return resultado
 
-# ============================================================
 # MIS PARCELAS COMO PRODUCTOR
-# ============================================================
 
 @router.get(
     "/mis-parcelas",
@@ -374,14 +344,12 @@ def listar_mis_parcelas(
     return resultado
 
 
-# ============================================================
-# PARCELAS ASIGNADAS AL TÉCNICO DE CAMPO
-# ============================================================
+# PARCELAS ASIGNADAS AL TECNICO DE CAMPO
 
 @router.get(
     "/asignadas",
     response_model=list[ParcelaRespuesta],
-    summary="Listar parcelas asignadas al técnico",
+    summary="Listar parcelas asignadas al tecnico",
     description="Obtiene las parcelas pertenecientes a los productores asignados al técnico de campo autenticado."
 )
 def listar_parcelas_asignadas(
@@ -460,14 +428,12 @@ def listar_parcelas_asignadas(
 
     return resultado
 
-# ============================================================
-# ASIGNAR UBICACIÓN A PARCELA
-# ============================================================
+# ASIGNAR UBICACION A PARCELA
 
 @router.put(
     "/{parcela_id}/ubicacion",
     response_model=ParcelaRespuesta,
-    summary="Asignar ubicación a parcela",
+    summary="Asignar ubicacion a parcela",
     description="Asigna una ubicación POINT existente a una parcela."
 )
 def asignar_ubicacion_parcela(

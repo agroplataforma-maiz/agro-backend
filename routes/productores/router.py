@@ -25,6 +25,7 @@ puede_capturar = requiere_rol(
 )
 
 # LISTAR PRODUCTORES SOLO PARA PRUEBAS
+
 @router.get(
     "/lista",
     response_model=list[ProductorRespuesta]
@@ -73,6 +74,7 @@ def obtener_visualizadores(
         for usuario in usuarios
     ]
  
+# OBETNER USUARIOS VISUALIZADORES
 
 @router.get("/usuarios-visualizadores/{user_id}")
 def obtener_visualizador(

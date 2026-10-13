@@ -22,9 +22,7 @@ solo_admin = requiere_rol(Rol.administrador)
 admin_o_investigador = requiere_rol(Rol.administrador, Rol.investigador)
 
 
-# ============================================================
 # TECNICOS 
-# ============================================================
 
 @router.post(
     "/tecnicos",
@@ -99,6 +97,8 @@ def crear_tecnico(
         "notas": nuevo_tecnico.notas
     }
     
+# LISTAR LOS TECNICOS
+
 @router.get("/tecnicos", tags=["Tecnico de campo"])
 def listar_tecnicos(
     db: Session = Depends(get_db)
@@ -133,6 +133,60 @@ def listar_tecnicos(
         }
         for tecnico, usuario in resultados
     ]
+
+# AGREGAR TECNICO DE CAMPO A USUARIO EXISTENTE
+
+@router.post(
+    "/usuarios/{usuario_id}/tecnico-campo",
+    status_code=status.HTTP_201_CREATED,
+    tags=["Tecnico de campo"]
+)
+def agregar_tecnico_campo(
+    usuario_id: UUID,
+    db: Session = Depends(get_db)
+):
+    usuario = (
+        db.query(Usuario)
+        .filter(Usuario.id == usuario_id)
+        .first()
+    )
+
+    if not usuario:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Usuario no encontrado"
+        )
+
+    tecnico_existente = (
+        db.query(TecnicoCampo)
+        .filter(TecnicoCampo.user_id == usuario_id)
+        .first()
+    )
+
+    if tecnico_existente:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El usuario ya tiene perfil de técnico de campo"
+        )
+
+    tecnico = TecnicoCampo(
+        user_id=usuario_id
+    )
+
+    db.add(tecnico)
+    db.commit()
+    db.refresh(tecnico)
+
+    return {
+        "mensaje": "Perfil de técnico de campo agregado correctamente",
+        "usuario_id": usuario.id,
+        "rol_principal": (
+            usuario.rol.value
+            if hasattr(usuario.rol, "value")
+            else usuario.rol
+        ),
+        "tecnico_campo_id": tecnico.id
+    }
 
 # TECNICO -> PRODUCTOR
 
@@ -298,9 +352,7 @@ def listar_tecnicos_productor(
         .all()
     )
 
-# ============================================================
 # INVESTIGADORES
-# ============================================================
 
 @router.post(
     "/investigadores",

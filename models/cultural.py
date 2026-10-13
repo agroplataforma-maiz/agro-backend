@@ -123,7 +123,6 @@ class RitualAgricola(Base):
     updated_at = Column(TIMESTAMP)
 
 class NarrativaOral(Base):
-
     __tablename__ = "narrativa_oral"
     __table_args__ = {'schema': 'cultural'}
 

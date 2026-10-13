@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 from schemas.usuarios import Rol
 from models.sistema import Usuario
+from models.social import TecnicoCampo
 
 import os
 from core.constants import ACCESS_TOKEN_EXPIRE_MINUTES
@@ -100,6 +101,13 @@ def get_usuario_actual(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    tiene_perfil_tecnico = (
+        db.query(TecnicoCampo)
+        .filter(TecnicoCampo.user_id == usuario.id)
+        .first()
+        is not None
+    )
+    
     return {
         "id": usuario.id,
         "username": usuario.username,
@@ -110,16 +118,33 @@ def get_usuario_actual(
             if hasattr(usuario.rol, "value")
             else usuario.rol
         ),
+        "es_tecnico_campo": tiene_perfil_tecnico,
     }
+
      
 def requiere_rol(*roles: Rol):
-    """Decorador de dependencia para restringir por rol."""
+    """Dependencia para restringir el acceso por rol o perfil adicional."""
+
     def verificar(usuario=Depends(get_usuario_actual)):
-        if usuario["rol"] not in [r.value for r in roles]:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Se requiere uno de estos roles: {[r.value for r in roles]}"
-            )
-        return usuario
+
+        roles_permitidos = [r.value for r in roles]
+
+        # Rol principal del usuario
+        if usuario["rol"] in roles_permitidos:
+            return usuario
+
+        # Un investigador con perfil de técnico de campo
+        # también puede realizar acciones de técnico de campo.
+        if (
+            Rol.tecnico_campo.value in roles_permitidos
+            and usuario.get("es_tecnico_campo", False)
+        ):
+            return usuario
+
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Se requiere uno de estos roles: {roles_permitidos}"
+        )
+
     return verificar
   

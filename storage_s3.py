@@ -18,6 +18,7 @@ s3_client = boto3.client(
     region_name=AWS_DEFAULT_REGION,
     )
 
+# SUBIR IMAGEN
 
 def subir_archivo(
     archivo,
@@ -35,6 +36,7 @@ def subir_archivo(
 
     return object_key
 
+# GENERAR URL TEMPORAL
 
 def generar_url_temporal(
     object_key: str,
@@ -48,3 +50,28 @@ def generar_url_temporal(
         },
         ExpiresIn=expiracion,
     )
+
+# ELIMINAR UNA IMAGEN    
+
+def eliminar_archivo(object_key: str):
+    """
+    Elimina un archivo del almacenamiento S3/R2.
+
+    Args:
+        object_key: Ruta del objeto dentro del bucket.
+
+    Returns:
+        True si la operación se completa correctamente.
+    """
+    if not AWS_BUCKET:
+        raise ValueError("AWS_BUCKET no está configurado")
+
+    if not object_key:
+        raise ValueError("La clave del archivo está vacía")
+
+    s3_client.delete_object(
+        Bucket=AWS_BUCKET,
+        Key=object_key,
+    )
+
+    return True

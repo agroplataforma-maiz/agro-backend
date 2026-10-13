@@ -19,101 +19,213 @@ import schemas.agronomico as agronomico_schemes
 
 router = APIRouter()
 
-# GERMOPLASMA DE MAÍZ NATIVO
+# =================== CATALOGO: RAZA MAIZ ===================
+
+def listar_catalogo(modelo, db, limit: int, offset: int):
+    """
+    Consulta los registros de un catálogo con paginación.
+    """
+    consulta = db.query(modelo)
+
+    total = consulta.count()
+
+    registros = (
+        consulta
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
+    return {
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "resultados": registros
+    }
 
 # =================== CATALOGO: RAZA MAIZ ===================
-# @router.get("/raza_maiz")
-# def listar_razas(
-#     limit: int = Query(100, ge=1, le=1000),
-#     offset: int = Query(0, ge=0),
-#     db: Session = Depends(get_db)
-# ):
-#     query = db.query(RazaMaiz)
-#     total = query.count()
-#     razas = query.offset(offset).limit(limit).all()
-#     return {"count": total, "results": razas}
 
-# @router.get("/raza_maiz/{raza_id}", response_model=germplasma_schemes.RazaMaiz)
-# def obtener_raza(raza_id: int, db: Session = Depends(get_db)):
-# 	raza = db.query(RazaMaiz).filter(RazaMaiz.id == raza_id).first()
-# 	if not raza:
-# 		raise HTTPException(status_code=404, detail="Raza no encontrada")
-# 	return raza
+@router.get("/raza_maiz", tags=["Catálogos Agro"])
+def listar_razas_maiz(
+    limit: int = Query(100, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db)
+):
+    return listar_catalogo(RazaMaiz, db, limit, offset)
 
-# @router.post("/raza_maiz", response_model=germplasma_schemes.RazaMaiz)
-# def crear_raza(raza: germplasma_schemes.RazaMaizCreate, db: Session = Depends(get_db)):
-# 	db_raza = RazaMaiz(**raza.dict())
-# 	db.add(db_raza)
-# 	db.commit()
-# 	db.refresh(db_raza)
-# 	return db_raza
 
-# @router.put("/raza_maiz/{raza_id}", response_model=germplasma_schemes.RazaMaiz)
-# def actualizar_raza(raza_id: int, raza: germplasma_schemes.RazaMaizCreate, db: Session = Depends(get_db)):
-# 	db_raza = db.query(RazaMaiz).filter(RazaMaiz.id == raza_id).first()
-# 	if not db_raza:
-# 		raise HTTPException(status_code=404, detail="Raza no encontrada")
-# 	for key, value in raza.dict().items():
-# 		setattr(db_raza, key, value)
-# 	db.commit()
-# 	db.refresh(db_raza)
-# 	return db_raza
+@router.get("/raza_maiz/{raza_id}", tags=["Catálogos Agro"])
+def obtener_raza_maiz(
+    raza_id: int,
+    db: Session = Depends(get_db)
+):
+    raza = db.query(RazaMaiz).filter(
+        RazaMaiz.id == raza_id
+    ).first()
 
-# @router.delete("/raza_maiz/{raza_id}")
-# def eliminar_raza(raza_id: int, db: Session = Depends(get_db)):
-# 	db_raza = db.query(RazaMaiz).filter(RazaMaiz.id == raza_id).first()
-# 	if not db_raza:
-# 		raise HTTPException(status_code=404, detail="Raza no encontrada")
-# 	db.delete(db_raza)
-# 	db.commit()
-# 	return {"ok": True}
+    if not raza:
+        raise HTTPException(
+            status_code=404,
+            detail="Raza de maíz no encontrada"
+        )
 
-# # =================== CATALOGO: COLOR GRANO ===================
-# @router.get("/color_grano")
-# def listar_colores(
-#     limit: int = Query(100, ge=1, le=1000),
-#     offset: int = Query(0, ge=0),
-#     db: Session = Depends(get_db)
-# ):
-#     query = db.query(ColorGrano)
-#     total = query.count()
-#     colores = query.offset(offset).limit(limit).all()
-#     return {"count": total, "results": colores}
+    return raza
 
-# @router.get("/color_grano/{color_id}", response_model=germplasma_schemes.ColorGrano)
-# def obtener_color(color_id: int, db: Session = Depends(get_db)):
-# 	color = db.query(ColorGrano).filter(ColorGrano.id == color_id).first()
-# 	if not color:
-# 		raise HTTPException(status_code=404, detail="Color no encontrado")
-# 	return color
+# =================== CATALOGO: COLOR GRANO ===================
 
-# @router.post("/color_grano", response_model=germplasma_schemes.ColorGrano)
-# def crear_color(color: germplasma_schemes.ColorGranoCreate, db: Session = Depends(get_db)):
-# 	db_color = ColorGrano(**color.dict())
-# 	db.add(db_color)
-# 	db.commit()
-# 	db.refresh(db_color)
-# 	return db_color
+@router.get("/color_grano", tags=["Catálogos Agro"])
+def listar_colores_grano(
+    limit: int = Query(100, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db)
+):
+    return listar_catalogo(ColorGrano, db, limit, offset)
 
-# @router.put("/color_grano/{color_id}", response_model=germplasma_schemes.ColorGrano)
-# def actualizar_color(color_id: int, color: germplasma_schemes.ColorGranoCreate, db: Session = Depends(get_db)):
-# 	db_color = db.query(ColorGrano).filter(ColorGrano.id == color_id).first()
-# 	if not db_color:
-# 		raise HTTPException(status_code=404, detail="Color no encontrado")
-# 	for key, value in color.dict().items():
-# 		setattr(db_color, key, value)
-# 	db.commit()
-# 	db.refresh(db_color)
-# 	return db_color
 
-# @router.delete("/color_grano/{color_id}")
-# def eliminar_color(color_id: int, db: Session = Depends(get_db)):
-# 	db_color = db.query(ColorGrano).filter(ColorGrano.id == color_id).first()
-# 	if not db_color:
-# 		raise HTTPException(status_code=404, detail="Color no encontrado")
-# 	db.delete(db_color)
-# 	db.commit()
-# 	return {"ok": True}
+@router.get("/color_grano/{color_id}", tags=["Catálogos Agro"])
+def obtener_color_grano(
+    color_id: int,
+    db: Session = Depends(get_db)
+):
+    color = db.query(ColorGrano).filter(
+        ColorGrano.id == color_id
+    ).first()
+
+    if not color:
+        raise HTTPException(
+            status_code=404,
+            detail="Color de grano no encontrado"
+        )
+
+    return color
+
+# =================== CATALOGO: ESTADO CONSERVACION ===================
+
+@router.get("/estado_conservacion", tags=["Catálogos Agro"])
+def listar_estados_conservacion(
+    limit: int = Query(100, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db)
+):
+    return listar_catalogo(
+        EstadoConservacion, db, limit, offset
+    )
+
+
+@router.get(
+    "/estado_conservacion/{estado_id}",
+    tags=["Catálogos Agro"]
+)
+def obtener_estado_conservacion(
+    estado_id: int,
+    db: Session = Depends(get_db)
+):
+    estado = db.query(EstadoConservacion).filter(
+        EstadoConservacion.id == estado_id
+    ).first()
+
+    if not estado:
+        raise HTTPException(
+            status_code=404,
+            detail="Estado de conservación no encontrado"
+        )
+
+    return estado
+
+
+# USOS DEL MAÍZ
+
+@router.get("/uso_maiz", tags=["Catálogos Agro"])
+def listar_usos_maiz(
+    limit: int = Query(100, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db)
+):
+    return listar_catalogo(UsoMaiz, db, limit, offset)
+
+
+@router.get("/uso_maiz/{uso_id}", tags=["Catálogos Agro"])
+def obtener_uso_maiz(
+    uso_id: int,
+    db: Session = Depends(get_db)
+):
+    uso = db.query(UsoMaiz).filter(
+        UsoMaiz.id == uso_id
+    ).first()
+
+    if not uso:
+        raise HTTPException(
+            status_code=404,
+            detail="Uso de maíz no encontrado"
+        )
+
+    return uso
+
+
+# TIPOS DE PRÁCTICA
+
+@router.get("/tipo_practica", tags=["Catálogos Agro"])
+def listar_tipos_practica(
+    limit: int = Query(100, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db)
+):
+    return listar_catalogo(TipoPractica, db, limit, offset)
+
+
+# PRÁCTICAS AGRÍCOLAS
+
+@router.get("/practica_agricola", tags=["Catálogos Agro"])
+def listar_practicas_agricolas(
+    limit: int = Query(100, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db)
+):
+    return listar_catalogo(
+        PracticaAgricola, db, limit, offset
+    )
+
+
+# SISTEMAS DE MANEJO
+
+@router.get("/sistema_manejo", tags=["Catálogos Agro"])
+def listar_sistemas_manejo(
+    limit: int = Query(100, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db)
+):
+    return listar_catalogo(
+        SistemaManejo, db, limit, offset
+    )
+
+# SISTEMAS DE CULTIVO
+
+@router.get("/sistema_cultivo", tags=["Catálogos Agro"])
+def listar_sistemas_cultivo(
+    limit: int = Query(100, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db)
+):
+    return listar_catalogo(
+        SistemaCultivo, db, limit, offset
+    )
+
+
+# MÉTODOS DE ALMACENAMIENTO
+
+@router.get(
+    "/metodo_almacenamiento",
+    tags=["Catálogos Agro"]
+)
+def listar_metodos_almacenamiento(
+    limit: int = Query(100, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db)
+):
+    return listar_catalogo(
+        MetodoAlmacenamiento, db, limit, offset
+    )
+# GERMOPLASMA DE MAÍZ NATIVO
 
 # # =================== CATALOGO: ESTADO CONSERVACION ===================
 # @router.get("/estado_conservacion")
@@ -462,30 +574,49 @@ def crear_germoplasma(
 ):
     existente = (
         db.query(Germoplasma)
-        .filter(Germoplasma.codigo_accesion == datos.codigo_accesion)
+        .filter(
+            (Germoplasma.codigo_accesion == datos.codigo_accesion)
+            | (Germoplasma.identificador == datos.identificador)
+        )
         .first()
     )
 
     if existente:
-        raise HTTPException(
-            status_code=409,
-            detail="El código de accesión ya está registrado"
-        )
+        if existente.codigo_accesion == datos.codigo_accesion:
+            raise HTTPException(
+                status_code=409,
+                detail="El código de accesión ya está registrado"
+            )
+
+        if existente.identificador == datos.identificador:
+            raise HTTPException(
+                status_code=409,
+                detail="El identificador ya está registrado"
+            )
 
     germoplasma = Germoplasma(
+        identificador=datos.identificador,
         codigo_accesion=datos.codigo_accesion,
         nombre_local=datos.nombre_local,
+        nombre_asignado_productor=datos.nombre_asignado_productor,
         nombre_lengua_orig=datos.nombre_lengua_orig,
+
         raza_id=datos.raza_id,
         color_grano_id=datos.color_grano_id,
         ciclo_vegetativo=datos.ciclo_vegetativo,
         duracion_dias=datos.duracion_dias,
         estado_conservacion_id=datos.estado_conservacion_id,
+
         origen_muestra_id=datos.origen_muestra_id,
         comunidad_id=datos.comunidad_id,
         ubicacion_id=datos.ubicacion_id,
-        colector_id=datos.colector_id,
+
+        tecnico_id=datos.tecnico_id,
+        productor_id=datos.productor_id,
+        fuente_id=datos.fuente_id,
+
         notas=datos.notas,
+        estado=datos.estado,
         fecha_registro=datos.fecha_registro
     )
 
