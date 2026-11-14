@@ -1,16 +1,24 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
+from sqlalchemy.sql import func
 from uuid import UUID
 
-
 from database import get_db
+
 from models.core import Organizacion, OrganizacionMiembro, Comunidad
-from models.sistema import Usuario
+from models.sistema import Usuario, ApiKey
 from models.territorio import Municipio
-from schemas.core import OrganizacionCrear, OrganizacionRespuesta, OrganizacionMiembroCrear, OrganizacionMiembroRespuesta, OrganizacionPropietarioRespuesta, InvestigadorDisponibleRespuesta, ComunidadCrear, ComunidadRespuesta
-from core.security import requiere_rol, get_usuario_actual
+
+from schemas.core import OrganizacionCrear, OrganizacionRespuesta, OrganizacionMiembroCrear, OrganizacionMiembroRespuesta, OrganizacionPropietarioRespuesta, InvestigadorDisponibleRespuesta, ComunidadCrear, ComunidadRespuesta, ApiKeyCrear
 from schemas.usuarios import Rol
+
+from core.security import requiere_rol, get_usuario_actual
+
+from pydantic import BaseModel, Field
 import schemas.core as core_schemas
+import hashlib
+import secrets
+
 
 router = APIRouter()
 
@@ -35,7 +43,6 @@ def listar_investigadores_disponibles(
             Usuario.rol == Rol.investigador,
             Usuario.activo.is_(True),
 
-            # No debe ser propietario de otra organización
             ~db.query(Organizacion)
             .filter(
                 Organizacion.propietario_id == Usuario.id,
@@ -43,7 +50,6 @@ def listar_investigadores_disponibles(
             )
             .exists(),
 
-            # No debe pertenecer como miembro a otra organización
             ~db.query(OrganizacionMiembro)
             .filter(
                 OrganizacionMiembro.usuario_id == Usuario.id,
@@ -142,7 +148,6 @@ def crear_organizacion(
             detail="El usuario seleccionado como propietario no existe o está inactivo"
         )
 
-    # El propietario debe ser investigador
     if propietario.rol != Rol.investigador:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -191,7 +196,6 @@ def crear_organizacion(
             detail="El investigador ya pertenece a otra organización"
         )
 
-    # Crear organización solamente después de pasar todas las validaciones
     organizacion = Organizacion(
         nombre=datos.nombre,
         descripcion=datos.descripcion,
@@ -220,9 +224,6 @@ def listar_organizaciones(
         .all()
     )
 
-# ============================================================
-# AGREGAR MIEMBRO A UNA ORGANIZACION
-# ============================================================
 
 @router.post(
     "/organizaciones/{organizacion_id}/miembros",
@@ -236,14 +237,12 @@ def agregar_miembro(
     usuario_actual=Depends(get_usuario_actual),
     db: Session = Depends(get_db)
 ):
-    # Verificar que el usuario actual sea el propietario
     organizacion = verificar_propietario(
         organizacion_id,
         usuario_actual,
         db
     )
 
-    # Verificar que el usuario a agregar exista y esté activo
     usuario = (
         db.query(Usuario)
         .filter(
@@ -259,7 +258,6 @@ def agregar_miembro(
             detail="Usuario no encontrado o inactivo"
         )
 
-    # Verificar que el usuario no pertenezca ya a otra organización
     otra_membresia = (
         db.query(OrganizacionMiembro)
         .filter(
@@ -276,7 +274,6 @@ def agregar_miembro(
             detail="El usuario ya pertenece a otra organización"
         )
 
-    # Un propietario no puede pertenecer a otra organización
     es_propietario = (
         db.query(Organizacion)
         .filter(
@@ -293,7 +290,6 @@ def agregar_miembro(
             detail="El usuario ya es propietario de otra organización"
         )        
 
-    # Roles permitidos dentro de una organización
     roles_permitidos = {
         Rol.administrador,
         Rol.investigador,
@@ -307,7 +303,6 @@ def agregar_miembro(
             detail="El rol del usuario no puede pertenecer a una organización"
         )
 
-    # Verificar si ya existe como miembro
     existente = (
         db.query(OrganizacionMiembro)
         .filter(
@@ -324,14 +319,12 @@ def agregar_miembro(
                 detail="El usuario ya pertenece a esta organización"
             )
 
-        # Reactivar membresía anterior
         existente.activo = True
         db.commit()
         db.refresh(existente)
 
         return existente
 
-    # Crear nuevo miembro
     miembro = OrganizacionMiembro(
         organizacion_id=organizacion_id,
         usuario_id=datos.usuario_id
@@ -373,10 +366,6 @@ def listar_miembros(
         .all()
     )
 
-# ============================================================
-# DESACTIVAR MIEMBRO DE UNA ORGANIZACION
-# ============================================================
-
 @router.delete(
     "/organizaciones/{organizacion_id}/miembros/{usuario_id}",
     response_model=OrganizacionMiembroRespuesta,
@@ -388,14 +377,12 @@ def eliminar_miembro(
     usuario_actual=Depends(get_usuario_actual),
     db: Session = Depends(get_db)
 ):
-    # Verificar que el usuario actual sea el propietario
     organizacion = verificar_propietario(
         organizacion_id,
         usuario_actual,
         db
     )
 
-    # Buscar miembro activo
     miembro = (
         db.query(OrganizacionMiembro)
         .filter(
@@ -412,7 +399,6 @@ def eliminar_miembro(
             detail="El usuario no es miembro activo de esta organización"
         )
 
-    # El propietario no se elimina como miembro mediante este endpoint
     if usuario_id == organizacion.propietario_id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -426,10 +412,6 @@ def eliminar_miembro(
 
     return miembro
     
-# ============================================================
-# DESACTIVAR ORGANIZACION Y SUS MIEMBROS
-# ============================================================
-
 @router.delete(
     "/organizaciones/{organizacion_id}",
     response_model=OrganizacionRespuesta,
@@ -455,10 +437,8 @@ def desactivar_organizacion(
             detail="Organización no encontrada o ya está inactiva"
         )
 
-    # Desactivar la organización
     organizacion.activo = False
 
-    # Desactivar todos sus miembros
     db.query(OrganizacionMiembro).filter(
         OrganizacionMiembro.organizacion_id == organizacion_id,
         OrganizacionMiembro.activo.is_(True)
@@ -496,7 +476,6 @@ def listar_municipios(
         }
         for municipio in municipios
     ]
-# =================== COMUNIDADES ===================
 
 @router.get("/comunidades", tags=["Comunidades"])
 def listar_comunidades(
@@ -687,7 +666,6 @@ def crear_comunidad(
     datos: ComunidadCrear,
     db: Session = Depends(get_db)
 ):
-    # Verificar si ya existe
     existente = (
         db.query(Comunidad)
         .filter(
@@ -765,3 +743,207 @@ def obtener_comunidad(
         )
 
     return comunidad
+
+# ============================================================
+# API KEYS - AGROPLATAFORMA
+# ============================================================
+
+def generar_api_key():
+    """
+    Genera una API Key segura y aleatoria.
+    """
+    return "agro_" + secrets.token_urlsafe(48)
+
+
+def generar_hash_api_key(api_key: str):
+    """
+    Genera el hash SHA-256 de la API Key.
+    """
+    return hashlib.sha256(
+        api_key.encode("utf-8")
+    ).hexdigest()
+
+
+# ============================================================
+# CREAR API KEY
+# ============================================================
+
+@router.post(
+    "/api-keys",
+    status_code=status.HTTP_201_CREATED,
+    tags=["API Keys"]
+)
+def crear_api_key(
+    datos: ApiKeyCrear,
+    usuario=Depends(get_usuario_actual),
+    db: Session = Depends(get_db)
+):
+
+    nombre = datos.nombre.strip()
+
+    if not nombre:
+        raise HTTPException(
+            status_code=422,
+            detail="El nombre de la API Key es obligatorio"
+        )
+
+    # Generar clave original
+    api_key_original = generar_api_key()
+
+    # Generar hash para almacenar en PostgreSQL
+    api_key_hash = generar_hash_api_key(api_key_original)
+
+    nueva_api_key = ApiKey(
+        usuario_id=usuario["id"],
+        nombre=nombre,
+        api_key=api_key_hash,
+        activo=True
+    )
+
+    try:
+        db.add(nueva_api_key)
+        db.commit()
+        db.refresh(nueva_api_key)
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="No se pudo crear la API Key"
+        )
+
+    return {
+        "mensaje": "API Key creada correctamente",
+        "id": str(nueva_api_key.id),
+        "nombre": nueva_api_key.nombre,
+        "api_key": api_key_original,
+        "activo": nueva_api_key.activo,
+        "creado_en": nueva_api_key.creado_en,
+        "advertencia": "Guarda esta clave. No volverá a mostrarse."
+    }
+
+
+# ============================================================
+# LISTAR API KEYS DEL USUARIO
+# ============================================================
+
+@router.get(
+    "/api-keys",
+    tags=["API Keys"]
+)
+def listar_api_keys(
+    usuario=Depends(get_usuario_actual),
+    db: Session = Depends(get_db)
+):
+
+    api_keys = (
+        db.query(ApiKey)
+        .filter(
+            ApiKey.usuario_id == usuario["id"]
+        )
+        .order_by(ApiKey.creado_en.desc())
+        .all()
+    )
+
+    return [
+        {
+            "id": str(api.id),
+            "nombre": api.nombre,
+            "activo": api.activo,
+            "creado_en": api.creado_en,
+            "actualizado_en": api.actualizado_en
+        }
+        for api in api_keys
+    ]
+
+
+# ============================================================
+# DESACTIVAR API KEY
+# ============================================================
+
+@router.patch(
+    "/api-keys/{api_key_id}/desactivar",
+    tags=["API Keys"]
+)
+def desactivar_api_key(
+    api_key_id: UUID,
+    usuario=Depends(get_usuario_actual),
+    db: Session = Depends(get_db)
+):
+
+    api = (
+        db.query(ApiKey)
+        .filter(
+            ApiKey.id == api_key_id,
+            ApiKey.usuario_id == usuario["id"]
+        )
+        .first()
+    )
+
+    if not api:
+        raise HTTPException(
+            status_code=404,
+            detail="API Key no encontrada"
+        )
+
+    if not api.activo:
+        raise HTTPException(
+            status_code=409,
+            detail="La API Key ya está desactivada"
+        )
+
+    api.activo = False
+    api.actualizado_en = func.now()
+
+    db.commit()
+
+    return {
+        "mensaje": "API Key desactivada correctamente",
+        "id": str(api.id)
+    }
+
+
+# ============================================================
+# ACTIVAR API KEY
+# ============================================================
+
+@router.patch(
+    "/api-keys/{api_key_id}/activar",
+    tags=["API Keys"]
+)
+def activar_api_key(
+    api_key_id: UUID,
+    usuario=Depends(get_usuario_actual),
+    db: Session = Depends(get_db)
+):
+
+    api = (
+        db.query(ApiKey)
+        .filter(
+            ApiKey.id == api_key_id,
+            ApiKey.usuario_id == usuario["id"]
+        )
+        .first()
+    )
+
+    if not api:
+        raise HTTPException(
+            status_code=404,
+            detail="API Key no encontrada"
+        )
+
+    if api.activo:
+        raise HTTPException(
+            status_code=409,
+            detail="La API Key ya está activa"
+        )
+
+    api.activo = True
+    api.actualizado_en = func.now()
+
+    db.commit()
+
+    return {
+        "mensaje": "API Key activada correctamente",
+        "id": str(api.id)
+    }    

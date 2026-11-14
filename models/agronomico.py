@@ -2,7 +2,11 @@ from database import Base
 from sqlalchemy import Column, Integer, String, Text, Boolean, TIMESTAMP, ForeignKey
 from sqlalchemy.orm import relationship
 
-# =================== AGRONÓMICO ===================
+
+# ==========================================================
+# AGRONOMICO
+# ==========================================================
+
 class TipoPractica(Base):
 	__tablename__ = "tipo_practica"
 	__table_args__ = {"schema": "catalogo"}

@@ -28,6 +28,9 @@ from routes.ubicaciones.router import router as ubicaciones_router
 # Core
 from routes.core.router import router as core_router
 
+# Exportaciones
+from routes.exportaciones.router import router as exportaciones_router
+
 app = FastAPI(title="Agroplataforma Maíz API", redirect_slashes=False)
 
 # Configuración de CORS
@@ -74,12 +77,17 @@ app.include_router(social_router, prefix="/social")
 app.include_router(agro_router, prefix="/agro")
 #, tags=["Agronómico"]
 
-app.include_router(fenotipo_router, prefix="/fenotipo", tags=["Fenotipo"])
+app.include_router(fenotipo_router, prefix="/fenotipo")
+#, tags=["Fenotipo"]
 
 #app.include_router(trazabilidad_router, prefix="/trazabilidad", tags=["Trazabilidad"])
 
 #MongoDB
 app.include_router(mongo_media_router)
+
+# Exportaciones
+app.include_router(exportaciones_router,prefix="/exportaciones", tags=["Exportaciones"])
+
 
 @app.get("/")
 def root():

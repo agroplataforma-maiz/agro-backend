@@ -115,4 +115,11 @@ class ComunidadRespuesta(ComunidadBase):
     activo: bool
 
     class Config:
-        from_attributes = True        
+        from_attributes = True
+
+
+class ApiKeyCrear(BaseModel):
+    nombre: str = Field(
+        min_length=1,
+        max_length=100,
+        description="Nombre de la integración o servicio externo")

@@ -46,6 +46,41 @@ germoplasma_imagenes_collection = mongo_db[
 "germoplasma_imagenes"
 ]
 
+caracterizacion_maiz_collection = mongo_db[
+    "caracterizaciones_maiz"
+]
+
+informacion_agronomica_collection = mongo_db[
+    "informacion_agronomica"
+]
+
+informacion_ambiental_collection = mongo_db[
+    "informacion_ambiental"
+]
+
+informacion_geoespacial_collection = mongo_db[
+    "informacion_geoespacial"]
+
+historial_temporal_collection = mongo_db[
+    "historial_temporal"
+]
+
+contadores_collection = mongo_db[
+    "contadores"
+]
+
+multimedia_fenotipica_collection = mongo_db[
+    "multimedia_fenotipica"
+]
+
+observaciones_fenologicas_collection = mongo_db[
+    "observaciones_fenologicas"
+]
+
+multimedia_observaciones_fenologicas_collection = mongo_db[
+    "multimedia_observaciones_fenologicas"
+]
+
 def verificar_mongo():
     mongo_client.admin.command("ping")
     return True

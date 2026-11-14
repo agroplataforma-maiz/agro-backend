@@ -3,7 +3,9 @@ from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from geoalchemy2 import Geometry
 
 from database import Base
- 
+
+# =================== CORE ===================
+
 class Parcela(Base):
     __tablename__ = "parcela"
     __table_args__ = {"schema": "core"}
@@ -65,6 +67,7 @@ class Productor(Base):
     municipio_id = Column(Integer, ForeignKey('catalogo.municipio.id', ondelete="SET NULL", onupdate="CASCADE"), nullable=True)  # FK municipio
     localidad_id = Column(Integer, ForeignKey('catalogo.localidad.id', ondelete="SET NULL", onupdate="CASCADE"), nullable=True)  # FK localidad
     ubicacion_id = Column(UUID(as_uuid=True), ForeignKey("core.ubicacion.id", ondelete="SET NULL", onupdate="CASCADE"), nullable=True)
+    activo = Column(Boolean, nullable=False, server_default=text("true"))
     creado_en = Column(DateTime(timezone=True), server_default=text("now()"))
     actualizado_en = Column(DateTime(timezone=True),server_default=text("now()"))
     #fecha_registro = Column(Date, default=None)  # Fecha de registro de datos

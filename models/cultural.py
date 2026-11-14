@@ -2,6 +2,7 @@ from sqlalchemy import Boolean, Column, Date, ForeignKey, Integer, SmallInteger,
 from database import Base
 from sqlalchemy.dialects.postgresql import UUID
 
+# =================== CULTURAL ===================
 class TipoRitualAgricola(Base):
 	__tablename__ = "tipo_ritual_agricola"
 	__table_args__ = {"schema": "catalogo"}

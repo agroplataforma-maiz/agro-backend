@@ -33,4 +33,16 @@ class Bitacora(Base):
     ip = Column(String(50), nullable=True,)
     user_agent = Column(Text, nullable=True,)
     nivel = Column(String(10), nullable=False, default="INFO", server_default="INFO",)
-    fecha = Column(DateTime(timezone=True), nullable=False, server_default=func.now(),)    
+    fecha = Column(DateTime(timezone=True), nullable=False, server_default=func.now(),)
+
+class ApiKey(Base):
+    __tablename__ = "api_key"
+    __table_args__ = {"schema": "sistema"}
+
+    id = Column(UUID(as_uuid=True),primary_key=True, server_default=func.uuid_generate_v4())
+    usuario_id = Column(UUID(as_uuid=True), ForeignKey("sistema.usuario.id", ondelete="CASCADE"), nullable=True)
+    nombre = Column(String(100), nullable=True)
+    api_key = Column(Text, unique=True, nullable=False)
+    activo = Column(Boolean, nullable=False, default=True, server_default="true")
+    creado_en = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    actualizado_en = Column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())

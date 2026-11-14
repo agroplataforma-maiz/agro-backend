@@ -14,7 +14,7 @@ import schemas.social as schemes
 import schemas.agronomico as agronomico_schemes
 from schemas.usuarios import Rol
 
-from core.security import hash_password, requiere_rol
+from core.security import hash_password, requiere_rol, get_usuario_actual
 
 router = APIRouter()
 
@@ -952,46 +952,167 @@ def eliminar_investigador(
 #     return {"ok": True}
 
 
-# # Consentimiento endpoints
-# @router.get("/consentimiento", response_model=list[schemes.ConsentimientoOut])
-# def listar_consentimientos(db: Session = Depends(get_db)):
-#     return db.query(Consentimiento).all()
+# =================== CONSENTIMIENTO ===================
 
-# @router.get("/consentimiento/{consentimiento_id}", response_model=schemes.ConsentimientoOut)
-# def obtener_consentimiento(consentimiento_id: int, db: Session = Depends(get_db)):
-#     consentimiento = db.query(Consentimiento).filter(Consentimiento.id == consentimiento_id).first()
-#     if not consentimiento:
-#         raise HTTPException(status_code=404, detail="Consentimiento no encontrado")
-#     return consentimiento
+# REGISTRAR CONSENTIMIENTO
+@router.post(
+    "/consentimiento",
+    response_model=schemes.ConsentimientoOut,
+    status_code=status.HTTP_201_CREATED,
+    tags=["Consentimiento"]
+)
+def crear_consentimiento(
+    consentimiento: schemes.ConsentimientoCreate,
+    usuario: dict = Depends(
+        requiere_rol(
+            Rol.administrador,
+            Rol.investigador,
+            Rol.tecnico_campo
+        )
+    ),
+    db: Session = Depends(get_db)
+):
+    # Verificar que el productor exista
+    productor = db.query(Productor).filter(
+        Productor.id == consentimiento.productor_id
+    ).first()
 
-# @router.post("/consentimiento", response_model=schemes.ConsentimientoOut)
-# def crear_consentimiento(consentimiento: schemes.ConsentimientoCreate, db: Session = Depends(get_db)):
-#     db_consentimiento = Consentimiento(**consentimiento.dict())
-#     db.add(db_consentimiento)
-#     db.commit()
-#     db.refresh(db_consentimiento)
-#     return db_consentimiento
+    if not productor:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Productor no encontrado"
+        )
 
-# @router.put("/consentimiento/{consentimiento_id}", response_model=schemes.ConsentimientoOut)
-# def actualizar_consentimiento(consentimiento_id: int, consentimiento: schemes.ConsentimientoUpdate, db: Session = Depends(get_db)):
-#     db_consentimiento = db.query(Consentimiento).filter(Consentimiento.id == consentimiento_id).first()
-#     if not db_consentimiento:
-#         raise HTTPException(status_code=404, detail="Consentimiento no encontrado")
-#     for key, value in consentimiento.dict(exclude_unset=True).items():
-#         setattr(db_consentimiento, key, value)
-#     db.commit()
-#     db.refresh(db_consentimiento)
-#     return db_consentimiento
+    # Obtener el perfil técnico del usuario autenticado
+    tecnico = db.query(TecnicoCampo).filter(
+        TecnicoCampo.user_id == usuario["id"]
+    ).first()
 
-# @router.delete("/consentimiento/{consentimiento_id}")
-# def eliminar_consentimiento(consentimiento_id: int, db: Session = Depends(get_db)):
-#     db_consentimiento = db.query(Consentimiento).filter(Consentimiento.id == consentimiento_id).first()
-#     if not db_consentimiento:
-#         raise HTTPException(status_code=404, detail="Consentimiento no encontrado")
-#     db.delete(db_consentimiento)
-#     db.commit()
-#     return {"ok": True}
+    # Si tiene perfil técnico, debe tener asignado al productor
+    if tecnico:
+        asignacion = db.query(TecnicoProductor).filter(
+            TecnicoProductor.tecnico_campo_id == tecnico.id,
+            TecnicoProductor.productor_id == consentimiento.productor_id,
+            TecnicoProductor.estado == "activo"
+        ).first()
 
+        if not asignacion:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="No tienes asignado este productor"
+            )
+
+    # El identificador del registrador se obtiene del servidor
+    datos = consentimiento.dict(
+        exclude={"registrado_por"},
+        exclude_none=True
+    )
+
+    datos["registrado_por"] = tecnico.id if tecnico else None
+
+    nuevo_consentimiento = Consentimiento(**datos)
+
+    try:
+        db.add(nuevo_consentimiento)
+        db.commit()
+        db.refresh(nuevo_consentimiento)
+
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No fue posible registrar el consentimiento"
+        )
+
+    return nuevo_consentimiento
+
+
+# LISTAR CONSENTIMIENTOS
+@router.get(
+    "/consentimiento",
+    response_model=list[schemes.ConsentimientoOut],
+    tags=["Consentimiento"],
+    dependencies=[Depends(admin_o_investigador)]
+)
+def listar_consentimientos(
+    productor_id: UUID | None = Query(None),
+    db: Session = Depends(get_db)
+):
+    consulta = db.query(Consentimiento)
+
+    if productor_id:
+        consulta = consulta.filter(
+            Consentimiento.productor_id == productor_id
+        )
+
+    return consulta.order_by(
+        Consentimiento.fecha.desc()
+    ).all()
+
+
+# CONSULTAR UN CONSENTIMIENTO
+@router.get(
+    "/consentimiento/{consentimiento_id}",
+    response_model=schemes.ConsentimientoOut,
+    tags=["Consentimiento"],
+    dependencies=[Depends(admin_o_investigador)]
+)
+def obtener_consentimiento(
+    consentimiento_id: int,
+    db: Session = Depends(get_db)
+):
+    consentimiento = db.query(Consentimiento).filter(
+        Consentimiento.id == consentimiento_id
+    ).first()
+
+    if not consentimiento:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Consentimiento no encontrado"
+        )
+
+    return consentimiento
+
+
+# ACTUALIZAR CONSENTIMIENTO
+@router.patch(
+    "/consentimiento/{consentimiento_id}",
+    response_model=schemes.ConsentimientoOut,
+    tags=["Consentimiento"],
+    dependencies=[Depends(admin_o_investigador)]
+)
+def actualizar_consentimiento(
+    consentimiento_id: int,
+    datos: schemes.ConsentimientoUpdate,
+    db: Session = Depends(get_db)
+):
+    consentimiento = db.query(Consentimiento).filter(
+        Consentimiento.id == consentimiento_id
+    ).first()
+
+    if not consentimiento:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Consentimiento no encontrado"
+        )
+
+    cambios = datos.dict(exclude_unset=True)
+
+    for campo, valor in cambios.items():
+        setattr(consentimiento, campo, valor)
+
+    try:
+        db.commit()
+        db.refresh(consentimiento)
+
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No fue posible actualizar el consentimiento"
+        )
+
+    return consentimiento
 
 # # PerfilSocioeconomico endpoints
 # @router.get("/socioeconomico", response_model=list[schemes.PerfilSocioeconomicoOut])

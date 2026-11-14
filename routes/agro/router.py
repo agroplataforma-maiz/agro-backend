@@ -19,8 +19,9 @@ import schemas.agronomico as agronomico_schemes
 
 router = APIRouter()
 
-# =================== CATALOGO: RAZA MAIZ ===================
-
+# ==========================================================
+# CATALOGO: RAZA MAIZ
+# ==========================================================
 def listar_catalogo(modelo, db, limit: int, offset: int):
     """
     Consulta los registros de un catálogo con paginación.
@@ -225,6 +226,7 @@ def listar_metodos_almacenamiento(
     return listar_catalogo(
         MetodoAlmacenamiento, db, limit, offset
     )
+
 # GERMOPLASMA DE MAÍZ NATIVO
 
 # # =================== CATALOGO: ESTADO CONSERVACION ===================

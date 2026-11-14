@@ -408,3 +408,78 @@ def crear_productor(
                 "con los catálogos."
             )
         )
+        
+# DESACTIVAR PRODUCTOR
+
+@router.patch("/{productor_id}/desactivar")
+def desactivar_productor(
+    productor_id: UUID,
+    db: Session = Depends(get_db),
+    usuario_actual=Depends(puede_capturar)
+):
+    productor = (
+        db.query(Productor)
+        .filter(Productor.id == productor_id)
+        .first()
+    )
+
+    if not productor:
+        raise HTTPException(
+            status_code=404,
+            detail="Productor no encontrado"
+        )
+
+    if not productor.activo:
+        raise HTTPException(
+            status_code=409,
+            detail="El productor ya está desactivado"
+        )
+
+    productor.activo = False
+
+    db.commit()
+    db.refresh(productor)
+
+    return {
+        "mensaje": "Productor desactivado correctamente",
+        "productor_id": str(productor.id),
+        "activo": productor.activo
+    }
+
+
+# REACTIVAR PRODUCTOR
+
+@router.patch("/{productor_id}/activar")
+def activar_productor(
+    productor_id: UUID,
+    db: Session = Depends(get_db),
+    usuario_actual=Depends(puede_capturar)
+):
+    productor = (
+        db.query(Productor)
+        .filter(Productor.id == productor_id)
+        .first()
+    )
+
+    if not productor:
+        raise HTTPException(
+            status_code=404,
+            detail="Productor no encontrado"
+        )
+
+    if productor.activo:
+        raise HTTPException(
+            status_code=409,
+            detail="El productor ya está activo"
+        )
+
+    productor.activo = True
+
+    db.commit()
+    db.refresh(productor)
+
+    return {
+        "mensaje": "Productor reactivado correctamente",
+        "productor_id": str(productor.id),
+        "activo": productor.activo
+    }        

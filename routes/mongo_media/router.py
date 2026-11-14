@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from pathlib import Path
+from pydantic import ValidationError
 from uuid import UUID, uuid4
 from sqlalchemy.orm import Session
 from sqlalchemy import text
@@ -12,7 +13,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from core.security import get_usuario_actual
 
-from database_mongo import multimedia_collection, medios_parcela_collection, medios_culturales_collection, evidencias_fenotipicas_collection, germoplasma_imagenes_collection
+from database_mongo import multimedia_collection, medios_parcela_collection, medios_culturales_collection, evidencias_fenotipicas_collection, germoplasma_imagenes_collection, caracterizacion_maiz_collection
 
 from storage_s3 import AWS_BUCKET, subir_archivo, generar_url_temporal, eliminar_archivo
 
@@ -847,51 +848,912 @@ def eliminar_imagen_parcela(
 #         mongo_id
 #     )
 
+
+
 # ==========================================================
 # EVIDENCIAS FENOTÍPICAS
+# MongoDB + S3/R2
 # ==========================================================
 
-# @router.post(
-#     "/evidencias-fenotipicas",
-#     status_code=201
-# )
-# def crear_evidencia(
-#     datos: MultimediaFenotipicaCrear,
-#     usuario=Depends(get_usuario_actual)
-# ):
+@router.post(
+    "/evidencias-fenotipicas/upload",
+    status_code=201,
+    tags=["Evidencias Fenotípicas"]
+)
+def subir_evidencia_fenotipica(
+    caracterizacion_id: str = Form(...),
+    archivo: UploadFile = File(...),
 
-#     return crear_documento(
-#         evidencias_fenotipicas_collection,
-#         datos,
-#         usuario
-#     )
+    # Caracterización
+    seccion: str | None = Form(None),
+    caracteristica: str | None = Form(None),
 
+    # Evidencia
+    tipo_medio: str = Form(...),
+    subtipo: str | None = Form(None),
+    descripcion: str | None = Form(None),
 
-# @router.get(
-#     "/evidencias-fenotipicas"
-# )
-# def listar_evidencias(
-#     usuario=Depends(get_usuario_actual)
-# ):
+    # Información del archivo
+    fecha_captura: datetime | None = Form(None),
+    modelo_captura: str | None = Form(None),
+    resolucion: str | None = Form(None),
 
-#     return listar_documentos(
-#         evidencias_fenotipicas_collection
-#     )
+    # Registro de campo
+    registro_campo: str | None = Form(None),
+    campo_origen: str | None = Form(None),
+    uuid_envio: str | None = Form(None),
 
+    # Información del custodio
+    nombre_custodio: str | None = Form(None),
+    testimonio_custodio: str | None = Form(None),
+    fecha_entrevista: datetime | None = Form(None),
 
-# @router.get(
-#     "/evidencias-fenotipicas/{mongo_id}"
-# )
-# def obtener_evidencia(
-#     mongo_id: str,
-#     usuario=Depends(get_usuario_actual)
-# ):
+    # Fotografía histórica
+    es_fotografia_historica: bool = Form(False),
+    fecha_historica: datetime | None = Form(None),
 
-#     return obtener_documento(
-#         evidencias_fenotipicas_collection,
-#         mongo_id
-#     )
+    # Ubicación
+    latitud: float | None = Form(None),
+    longitud: float | None = Form(None),
+    descripcion_ubicacion: str | None = Form(None),
 
+    # Observaciones
+    notas: str | None = Form(None),
+
+    usuario=Depends(get_usuario_actual)
+):
+
+    # ------------------------------------------------------
+    # 1. VALIDAR IDENTIFICADOR DE CARACTERIZACIÓN
+    # ------------------------------------------------------
+
+    try:
+        caracterizacion_object_id = ObjectId(caracterizacion_id)
+
+    except (InvalidId, TypeError):
+        raise HTTPException(
+            status_code=400,
+            detail="ID de caracterización inválido"
+        )
+
+    caracterizacion = caracterizacion_maiz_collection.find_one(
+        {"_id": caracterizacion_object_id}
+    )
+
+    if not caracterizacion:
+        raise HTTPException(
+            status_code=404,
+            detail="Caracterización de maíz no encontrada"
+        )
+
+    # ------------------------------------------------------
+    # 2. VALIDAR DATOS CON PYDANTIC
+    # ------------------------------------------------------
+
+    try:
+        datos = MultimediaFenotipicaCrear(
+            caracterizacion_id=caracterizacion_id,
+            seccion=seccion,
+            caracteristica=caracteristica,
+            tipo_medio=tipo_medio,
+            subtipo=subtipo,
+            nombre_archivo=archivo.filename,
+            campo_origen=campo_origen,
+            uuid_envio=uuid_envio,
+            fecha_captura=fecha_captura,
+            modelo_captura=modelo_captura,
+            resolucion=resolucion,
+            registro_campo=registro_campo,
+            nombre_custodio=nombre_custodio,
+            testimonio_custodio=testimonio_custodio,
+            fecha_entrevista=fecha_entrevista,
+            es_fotografia_historica=es_fotografia_historica,
+            fecha_historica=fecha_historica,
+            latitud=latitud,
+            longitud=longitud,
+            descripcion_ubicacion=descripcion_ubicacion,
+            notas=notas
+        )
+
+    except ValidationError as e:
+        raise HTTPException(
+            status_code=422,
+            detail=e.errors(include_url=False)
+        )
+
+    # ------------------------------------------------------
+    # 3. VALIDAR TIPO DE EVIDENCIA Y ARCHIVO
+    # ------------------------------------------------------
+
+    tipos_permitidos = {
+        "image/jpeg": ".jpg",
+        "image/png": ".png",
+        "image/webp": ".webp",
+        "video/mp4": ".mp4",
+        "audio/mpeg": ".mp3",
+        "audio/mp4": ".m4a",
+        "audio/wav": ".wav",
+        "application/pdf": ".pdf",
+        "model/gltf-binary": ".glb",
+        "model/gltf+json": ".gltf",
+        "application/zip": ".zip"
+    }
+
+    if archivo.content_type not in tipos_permitidos:
+        raise HTTPException(
+            status_code=400,
+            detail="Formato de archivo no permitido"
+        )
+
+    if tipo_medio in ["fotografia", "fotografia_dron"]:
+        if archivo.content_type not in [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ]:
+            raise HTTPException(
+                status_code=400,
+                detail="Este tipo de evidencia requiere una imagen"
+            )
+
+    if tipo_medio == "video":
+        if not archivo.content_type.startswith("video/"):
+            raise HTTPException(
+                status_code=400,
+                detail="La evidencia debe ser un video"
+            )
+
+    if tipo_medio in ["audio", "entrevista"]:
+        if not archivo.content_type.startswith("audio/"):
+            raise HTTPException(
+                status_code=400,
+                detail="La evidencia debe ser un archivo de audio"
+            )
+
+    if tipo_medio in [
+        "documento",
+        "resultado_laboratorio"
+    ]:
+        if archivo.content_type != "application/pdf":
+            raise HTTPException(
+                status_code=400,
+                detail="Esta evidencia debe estar en formato PDF"
+            )
+
+    if tipo_medio == "modelo_3d":
+        if archivo.content_type not in [
+            "model/gltf-binary",
+            "model/gltf+json",
+            "application/zip"
+        ]:
+            raise HTTPException(
+                status_code=400,
+                detail="Formato de modelo 3D no permitido"
+            )
+
+    if tipo_medio == "ortomosaico":
+        if archivo.content_type not in [
+            "image/jpeg",
+            "image/png",
+            "image/tiff",
+            "application/zip"
+        ]:
+            raise HTTPException(
+                status_code=400,
+                detail="Formato de ortomosaico no permitido"
+            )
+
+    # ------------------------------------------------------
+    # 4. VALIDAR TAMAÑO DEL ARCHIVO
+    # ------------------------------------------------------
+
+    archivo.file.seek(0, 2)
+    peso_bytes = archivo.file.tell()
+    archivo.file.seek(0)
+
+    if peso_bytes == 0:
+        raise HTTPException(
+            status_code=400,
+            detail="El archivo está vacío"
+        )
+
+    limite_bytes = 100 * 1024 * 1024
+
+    if peso_bytes > limite_bytes:
+        raise HTTPException(
+            status_code=400,
+            detail="El archivo supera el límite de 100 MB"
+        )
+
+    # ------------------------------------------------------
+    # 5. GENERAR RUTA DE ALMACENAMIENTO
+    # ------------------------------------------------------
+
+    extension = tipos_permitidos.get(
+        archivo.content_type
+    )
+
+    if extension is None and archivo.content_type == "image/tiff":
+        extension = ".tiff"
+
+    nombre_guardado = f"{uuid4()}{extension}"
+
+    object_key = (
+        f"evidencias-fenotipicas/"
+        f"{caracterizacion_id}/"
+        f"{nombre_guardado}"
+    )
+
+    # ------------------------------------------------------
+    # 6. SUBIR ARCHIVO A S3/R2
+    # ------------------------------------------------------
+
+    try:
+        subir_archivo(
+            archivo.file,
+            object_key,
+            archivo.content_type
+        )
+
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="No se pudo subir el archivo al almacenamiento"
+        )
+
+    # ------------------------------------------------------
+    # 7. CONSTRUIR METADATOS
+    # ------------------------------------------------------
+
+    ahora = datetime.now(timezone.utc)
+
+    documento = {
+        # Relaciones
+        "caracterizacion_id": caracterizacion_id,
+        "parcela_id": caracterizacion.get("parcela_id"),
+        "germoplasma_id": caracterizacion.get("germoplasma_id"),
+
+        # Caracterización fenotípica
+        "seccion": datos.seccion,
+        "caracteristica": datos.caracteristica,
+
+        # Tipo de evidencia
+        "tipo_medio": datos.tipo_medio,
+        "subtipo": datos.subtipo,
+
+        # Archivo
+        "nombre_archivo": archivo.filename or nombre_guardado,
+        "nombre_guardado": nombre_guardado,
+        "formato": archivo.content_type,
+        "peso_kb": round(peso_bytes / 1024, 2),
+
+        # Almacenamiento
+        "bucket": AWS_BUCKET,
+        "object_key": object_key,
+
+        # Registro de campo
+        "registro_campo": datos.registro_campo,
+        "campo_origen": datos.campo_origen,
+        "uuid_envio": datos.uuid_envio,
+
+        # Información de captura
+        "fecha_captura": datos.fecha_captura,
+        "modelo_captura": datos.modelo_captura,
+        "resolucion": datos.resolucion,
+
+        # Custodio y testimonio
+        "nombre_custodio": datos.nombre_custodio,
+        "testimonio_custodio": datos.testimonio_custodio,
+        "fecha_entrevista": datos.fecha_entrevista,
+
+        # Fotografía histórica
+        "es_fotografia_historica": datos.es_fotografia_historica,
+        "fecha_historica": datos.fecha_historica,
+
+        # Ubicación geográfica
+        "ubicacion": {
+            "latitud": datos.latitud,
+            "longitud": datos.longitud,
+            "descripcion": datos.descripcion_ubicacion
+        },
+
+        # Descripción y notas
+        "descripcion": descripcion,
+        "notas": datos.notas,
+
+        # Auditoría
+        "registrado_por": str(usuario["id"]),
+        "creado_en": ahora,
+        "actualizado_en": ahora
+    }
+
+    # ------------------------------------------------------
+    # 8. GUARDAR METADATOS EN MONGODB
+    # ------------------------------------------------------
+
+    try:
+        resultado = evidencias_fenotipicas_collection.insert_one(
+            documento
+        )
+
+    except Exception:
+        try:
+            eliminar_archivo(object_key)
+        except Exception:
+            pass
+
+        raise HTTPException(
+            status_code=500,
+            detail="No se pudieron guardar los metadatos de la evidencia"
+        )
+
+    # ------------------------------------------------------
+    # 9. GENERAR URL TEMPORAL
+    # ------------------------------------------------------
+
+    try:
+        url_temporal = generar_url_temporal(object_key)
+
+    except Exception:
+        url_temporal = None
+
+    # ------------------------------------------------------
+    # 10. RESPUESTA
+    # ------------------------------------------------------
+
+    return {
+        "mensaje": "Evidencia fenotípica registrada correctamente",
+        "mongo_id": str(resultado.inserted_id),
+        "caracterizacion_id": caracterizacion_id,
+        "seccion": seccion,
+        "caracteristica": caracteristica,
+        "tipo_medio": tipo_medio,
+        "nombre_archivo": documento["nombre_archivo"],
+        "registro_campo": registro_campo,
+        "nombre_custodio": nombre_custodio,
+        "es_fotografia_historica": es_fotografia_historica,
+        "ubicacion": documento["ubicacion"],
+        "object_key": object_key,
+        "url_temporal": url_temporal
+    }
+
+@router.get(
+    "/evidencias-fenotipicas",
+    tags=["Evidencias Fenotípicas"]
+)
+def listar_evidencias_fenotipicas(
+    caracterizacion_id: str | None = None,
+    parcela_id: str | None = None,
+    germoplasma_id: str | None = None,
+    seccion: str | None = None,
+    caracteristica: str | None = None,
+    tipo_medio: str | None = None,
+    limite: int = 50,
+    pagina: int = 1,
+    usuario=Depends(get_usuario_actual)
+):
+    if limite < 1 or limite > 100:
+        raise HTTPException(
+            status_code=400,
+            detail="El límite debe estar entre 1 y 100"
+        )
+
+    if pagina < 1:
+        raise HTTPException(
+            status_code=400,
+            detail="La página debe ser mayor que cero"
+        )
+
+    filtros = {}
+
+    if caracterizacion_id:
+        try:
+            ObjectId(caracterizacion_id)
+        except (InvalidId, TypeError):
+            raise HTTPException(
+                status_code=400,
+                detail="ID de caracterización inválido"
+            )
+
+        filtros["caracterizacion_id"] = caracterizacion_id
+
+    if parcela_id:
+        filtros["parcela_id"] = parcela_id
+
+    if germoplasma_id:
+        filtros["germoplasma_id"] = germoplasma_id
+
+    if seccion:
+        filtros["seccion"] = seccion
+
+    if caracteristica:
+        filtros["caracteristica"] = caracteristica
+
+    if tipo_medio:
+        filtros["tipo_medio"] = tipo_medio
+
+    total = evidencias_fenotipicas_collection.count_documents(
+        filtros
+    )
+
+    desplazamiento = (pagina - 1) * limite
+
+    documentos = evidencias_fenotipicas_collection.find(
+        filtros
+    ).sort(
+        "creado_en", -1
+    ).skip(
+        desplazamiento
+    ).limit(
+        limite
+    )
+
+    respuesta = []
+
+    for documento in documentos:
+        documento = serializar(documento)
+
+        object_key = documento.get("object_key")
+
+        if object_key:
+            try:
+                documento["url_temporal"] = generar_url_temporal(
+                    object_key
+                )
+            except Exception:
+                documento["url_temporal"] = None
+
+        respuesta.append(documento)
+
+    return {
+        "total": total,
+        "pagina": pagina,
+        "limite": limite,
+        "total_paginas": (total + limite - 1) // limite,
+        "evidencias": respuesta
+    }
+
+@router.get(
+    "/evidencias-fenotipicas/{mongo_id}",
+    tags=["Evidencias Fenotípicas"]
+)
+def obtener_evidencia_fenotipica(
+    mongo_id: str,
+    usuario=Depends(get_usuario_actual)
+):
+    try:
+        object_id = ObjectId(mongo_id)
+
+    except (InvalidId, TypeError):
+        raise HTTPException(
+            status_code=400,
+            detail="ID MongoDB inválido"
+        )
+
+    documento = evidencias_fenotipicas_collection.find_one(
+        {"_id": object_id}
+    )
+
+    if not documento:
+        raise HTTPException(
+            status_code=404,
+            detail="Evidencia fenotípica no encontrada"
+        )
+
+    respuesta = serializar(documento)
+
+    object_key = documento.get("object_key")
+
+    if object_key:
+        try:
+            respuesta["url_temporal"] = generar_url_temporal(
+                object_key
+            )
+        except Exception:
+            respuesta["url_temporal"] = None
+
+    return respuesta
+
+@router.patch(
+    "/evidencias-fenotipicas/{mongo_id}",
+    tags=["Evidencias Fenotípicas"]
+)
+def actualizar_evidencia_fenotipica(
+    mongo_id: str,
+
+    archivo: UploadFile | None = File(None),
+
+    seccion: str | None = Form(None),
+    caracteristica: str | None = Form(None),
+    tipo_medio: str | None = Form(None),
+    subtipo: str | None = Form(None),
+    descripcion: str | None = Form(None),
+
+    fecha_captura: datetime | None = Form(None),
+    modelo_captura: str | None = Form(None),
+    resolucion: str | None = Form(None),
+
+    registro_campo: str | None = Form(None),
+    campo_origen: str | None = Form(None),
+    uuid_envio: str | None = Form(None),
+
+    nombre_custodio: str | None = Form(None),
+    testimonio_custodio: str | None = Form(None),
+    fecha_entrevista: datetime | None = Form(None),
+
+    es_fotografia_historica: bool | None = Form(None),
+    fecha_historica: datetime | None = Form(None),
+
+    latitud: float | None = Form(None),
+    longitud: float | None = Form(None),
+    descripcion_ubicacion: str | None = Form(None),
+
+    notas: str | None = Form(None),
+
+    usuario=Depends(get_usuario_actual)
+):
+    try:
+        object_id = ObjectId(mongo_id)
+
+    except (InvalidId, TypeError):
+        raise HTTPException(
+            status_code=400,
+            detail="ID MongoDB inválido"
+        )
+
+    documento = evidencias_fenotipicas_collection.find_one(
+        {"_id": object_id}
+    )
+
+    if not documento:
+        raise HTTPException(
+            status_code=404,
+            detail="Evidencia fenotípica no encontrada"
+        )
+
+    # Recuperar la ubicación existente
+    ubicacion_actual = documento.get("ubicacion") or {}
+
+    datos_actuales = {
+        "caracterizacion_id": documento["caracterizacion_id"],
+        "seccion": documento.get("seccion"),
+        "caracteristica": documento.get("caracteristica"),
+        "tipo_medio": documento["tipo_medio"],
+        "subtipo": documento.get("subtipo"),
+        "nombre_archivo": documento.get("nombre_archivo"),
+        "campo_origen": documento.get("campo_origen"),
+        "uuid_envio": documento.get("uuid_envio"),
+        "fecha_captura": documento.get("fecha_captura"),
+        "modelo_captura": documento.get("modelo_captura"),
+        "resolucion": documento.get("resolucion"),
+        "registro_campo": documento.get("registro_campo"),
+        "nombre_custodio": documento.get("nombre_custodio"),
+        "testimonio_custodio": documento.get("testimonio_custodio"),
+        "fecha_entrevista": documento.get("fecha_entrevista"),
+        "es_fotografia_historica": documento.get(
+            "es_fotografia_historica", False
+        ),
+        "fecha_historica": documento.get("fecha_historica"),
+        "latitud": ubicacion_actual.get("latitud"),
+        "longitud": ubicacion_actual.get("longitud"),
+        "descripcion_ubicacion": ubicacion_actual.get("descripcion"),
+        "notas": documento.get("notas")
+    }
+
+    # Aplicar cambios recibidos
+    campos = {
+        "seccion": seccion,
+        "caracteristica": caracteristica,
+        "tipo_medio": tipo_medio,
+        "subtipo": subtipo,
+        "descripcion": descripcion,
+        "fecha_captura": fecha_captura,
+        "modelo_captura": modelo_captura,
+        "resolucion": resolucion,
+        "registro_campo": registro_campo,
+        "campo_origen": campo_origen,
+        "uuid_envio": uuid_envio,
+        "nombre_custodio": nombre_custodio,
+        "testimonio_custodio": testimonio_custodio,
+        "fecha_entrevista": fecha_entrevista,
+        "es_fotografia_historica": es_fotografia_historica,
+        "fecha_historica": fecha_historica,
+        "latitud": latitud,
+        "longitud": longitud,
+        "descripcion_ubicacion": descripcion_ubicacion,
+        "notas": notas
+    }
+
+    for campo, valor in campos.items():
+        if valor is not None:
+            if campo in datos_actuales:
+                datos_actuales[campo] = valor
+
+    if archivo is not None:
+        datos_actuales["nombre_archivo"] = (
+            archivo.filename or documento.get("nombre_archivo")
+        )
+
+    # Validar nuevamente con Pydantic
+    try:
+        datos_validados = MultimediaFenotipicaCrear(
+            **datos_actuales
+        )
+
+    except ValidationError as e:
+        raise HTTPException(
+            status_code=422,
+            detail=e.errors(include_url=False)
+        )
+
+    cambios = {
+        "seccion": datos_validados.seccion,
+        "caracteristica": datos_validados.caracteristica,
+        "tipo_medio": datos_validados.tipo_medio,
+        "subtipo": datos_validados.subtipo,
+        "campo_origen": datos_validados.campo_origen,
+        "uuid_envio": datos_validados.uuid_envio,
+        "fecha_captura": datos_validados.fecha_captura,
+        "modelo_captura": datos_validados.modelo_captura,
+        "resolucion": datos_validados.resolucion,
+        "registro_campo": datos_validados.registro_campo,
+        "nombre_custodio": datos_validados.nombre_custodio,
+        "testimonio_custodio": datos_validados.testimonio_custodio,
+        "fecha_entrevista": datos_validados.fecha_entrevista,
+        "es_fotografia_historica": datos_validados.es_fotografia_historica,
+        "fecha_historica": datos_validados.fecha_historica,
+        "ubicacion": {
+            "latitud": datos_validados.latitud,
+            "longitud": datos_validados.longitud,
+            "descripcion": datos_validados.descripcion_ubicacion
+        },
+        "notas": datos_validados.notas,
+        "actualizado_en": datetime.now(timezone.utc)
+    }
+
+    if descripcion is not None:
+        cambios["descripcion"] = descripcion
+
+    nuevo_object_key = None
+    object_key_anterior = documento.get("object_key")
+
+    # Reemplazar archivo si se recibió uno nuevo
+    if archivo is not None:
+        tipos_permitidos = {
+            "image/jpeg": ".jpg",
+            "image/png": ".png",
+            "image/webp": ".webp",
+            "video/mp4": ".mp4",
+            "audio/mpeg": ".mp3",
+            "audio/mp4": ".m4a",
+            "audio/wav": ".wav",
+            "application/pdf": ".pdf",
+            "model/gltf-binary": ".glb",
+            "model/gltf+json": ".gltf",
+            "application/zip": ".zip",
+            "image/tiff": ".tiff"
+        }
+
+        if archivo.content_type not in tipos_permitidos:
+            raise HTTPException(
+                status_code=400,
+                detail="Formato de archivo no permitido"
+            )
+
+        tipo = datos_validados.tipo_medio
+        mime = archivo.content_type
+
+        if tipo in ["fotografia", "fotografia_dron"]:
+            if mime not in [
+                "image/jpeg", "image/png", "image/webp"
+            ]:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Este tipo de evidencia requiere una imagen"
+                )
+
+        if tipo == "video" and not mime.startswith("video/"):
+            raise HTTPException(
+                status_code=400,
+                detail="La evidencia debe ser un video"
+            )
+
+        if tipo in ["audio", "entrevista"] and not mime.startswith("audio/"):
+            raise HTTPException(
+                status_code=400,
+                detail="La evidencia debe ser un archivo de audio"
+            )
+
+        if tipo in ["documento", "resultado_laboratorio"]:
+            if mime != "application/pdf":
+                raise HTTPException(
+                    status_code=400,
+                    detail="Esta evidencia debe estar en formato PDF"
+                )
+
+        if tipo == "modelo_3d" and mime not in [
+            "model/gltf-binary",
+            "model/gltf+json",
+            "application/zip"
+        ]:
+            raise HTTPException(
+                status_code=400,
+                detail="Formato de modelo 3D no permitido"
+            )
+
+        if tipo == "ortomosaico" and mime not in [
+            "image/jpeg",
+            "image/png",
+            "image/tiff",
+            "application/zip"
+        ]:
+            raise HTTPException(
+                status_code=400,
+                detail="Formato de ortomosaico no permitido"
+            )
+
+        archivo.file.seek(0, 2)
+        peso_bytes = archivo.file.tell()
+        archivo.file.seek(0)
+
+        if peso_bytes == 0 or peso_bytes > 100 * 1024 * 1024:
+            raise HTTPException(
+                status_code=400,
+                detail="El archivo está vacío o supera los 100 MB"
+            )
+
+        extension = tipos_permitidos[mime]
+        nombre_guardado = f"{uuid4()}{extension}"
+
+        nuevo_object_key = (
+            f"evidencias-fenotipicas/"
+            f"{documento['caracterizacion_id']}/"
+            f"{nombre_guardado}"
+        )
+
+        try:
+            subir_archivo(
+                archivo.file,
+                nuevo_object_key,
+                mime
+            )
+
+        except Exception:
+            raise HTTPException(
+                status_code=500,
+                detail="No se pudo subir el nuevo archivo"
+            )
+
+        cambios.update({
+            "nombre_archivo": archivo.filename or nombre_guardado,
+            "nombre_guardado": nombre_guardado,
+            "formato": mime,
+            "peso_kb": round(peso_bytes / 1024, 2),
+            "bucket": AWS_BUCKET,
+            "object_key": nuevo_object_key
+        })
+
+    try:
+        evidencias_fenotipicas_collection.update_one(
+            {"_id": object_id},
+            {"$set": cambios}
+        )
+
+    except Exception:
+        if nuevo_object_key:
+            try:
+                eliminar_archivo(nuevo_object_key)
+            except Exception:
+                pass
+
+        raise HTTPException(
+            status_code=500,
+            detail="No se pudieron actualizar los metadatos"
+        )
+
+    # Eliminar archivo anterior después de actualizar MongoDB
+    if nuevo_object_key and object_key_anterior:
+        try:
+            eliminar_archivo(object_key_anterior)
+
+        except Exception:
+            raise HTTPException(
+                status_code=500,
+                detail=(
+                    "La evidencia se actualizó, pero no se pudo "
+                    "eliminar el archivo anterior"
+                )
+            )
+
+    actualizado = evidencias_fenotipicas_collection.find_one(
+        {"_id": object_id}
+    )
+
+    respuesta = serializar(actualizado)
+
+    if respuesta.get("object_key"):
+        try:
+            respuesta["url_temporal"] = generar_url_temporal(
+                respuesta["object_key"]
+            )
+        except Exception:
+            respuesta["url_temporal"] = None
+
+    return {
+        "mensaje": "Evidencia fenotípica actualizada correctamente",
+        "evidencia": respuesta
+    }
+
+@router.delete(
+    "/evidencias-fenotipicas/{mongo_id}",
+    tags=["Evidencias Fenotípicas"]
+)
+def eliminar_evidencia_fenotipica(
+    mongo_id: str,
+    usuario=Depends(get_usuario_actual)
+):
+    try:
+        object_id = ObjectId(mongo_id)
+
+    except (InvalidId, TypeError):
+        raise HTTPException(
+            status_code=400,
+            detail="ID MongoDB inválido"
+        )
+
+    documento = evidencias_fenotipicas_collection.find_one(
+        {"_id": object_id}
+    )
+
+    if not documento:
+        raise HTTPException(
+            status_code=404,
+            detail="Evidencia fenotípica no encontrada"
+        )
+
+    object_key = documento.get("object_key")
+
+    # Primero eliminar archivo de S3/R2
+    if object_key:
+        try:
+            eliminar_archivo(object_key)
+
+        except Exception:
+            raise HTTPException(
+                status_code=500,
+                detail=(
+                    "No se pudo eliminar el archivo del almacenamiento. "
+                    "El registro se conserva."
+                )
+            )
+
+    # Después eliminar metadatos de MongoDB
+    try:
+        resultado = evidencias_fenotipicas_collection.delete_one(
+            {"_id": object_id}
+        )
+
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "El archivo se eliminó, pero falló la eliminación "
+                "de sus metadatos en MongoDB"
+            )
+        )
+
+    if resultado.deleted_count != 1:
+        raise HTTPException(
+            status_code=500,
+            detail="No se pudo eliminar el registro"
+        )
+
+    return {
+        "mensaje": "Evidencia fenotípica eliminada correctamente",
+        "mongo_id": mongo_id,
+        "caracterizacion_id": documento.get("caracterizacion_id"),
+        "nombre_archivo": documento.get("nombre_archivo")
+    }
 
 
 # ============================================================

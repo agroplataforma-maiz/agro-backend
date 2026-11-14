@@ -3,6 +3,8 @@ from sqlalchemy import Column, Integer, String, Text, TIMESTAMP, Date, SmallInte
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql import text
 
+
+# =================== FENOTIPICO ===================
 class TipoFenotipo(Base):
 	__tablename__ = "tipo_fenotipo"
 	__table_args__ = {"schema": "catalogo"}
@@ -15,14 +17,15 @@ class TipoFenotipo(Base):
 	updated_at = Column(TIMESTAMP)
 
 class EtapaFenologica(Base):
-	__tablename__ = "etapa_fenologica"
-	__table_args__ = {"schema": "catalogo"}
+    __tablename__ = "etapa_fenologica"
+    __table_args__ = {"schema": "catalogo"}
 
-	id = Column(Integer, primary_key=True, index=True)
-	nombre = Column(String(30), unique=True, nullable=False)
-	descripcion = Column(Text)
-	created_at = Column(TIMESTAMP)
-	updated_at = Column(TIMESTAMP)
+    id = Column(Integer, primary_key=True, index=True)
+    codigo = Column(String, nullable=False)
+    nombre = Column(String(30), nullable=False)
+    descripcion = Column(Text)
+    creado_en = Column(TIMESTAMP(timezone=True), nullable=False)
+    actualizado_en = Column(TIMESTAMP(timezone=True), nullable=False)
 
 class MuestraNutrimental(Base):
     __tablename__ = "muestra_nutrimental"
@@ -43,6 +46,7 @@ class MuestraNutrimental(Base):
     updated_at = Column(TIMESTAMP,server_default=text("now()"))
 
 
+#
 class SubmuestraNutrimental(Base):
     __tablename__ = "submuestra_nutrimental"
     __table_args__ = {"schema": "fenotipico"}

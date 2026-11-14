@@ -82,25 +82,35 @@ class ProductorOut(ProductorBase):
 
 # --- CONSENTIMIENTO ---
 class ConsentimientoBase(BaseModel):
-    productor_id: int
-    fecha: Optional[date]
-    tipo: Optional[str]
-    autoriza_foto: Optional[bool]
-    autoriza_datos: Optional[bool]
-    autoriza_publicacion: Optional[bool]
-    observaciones: Optional[str]
-    registrado_por: Optional[str]
+    productor_id: UUID
+    fecha: Optional[date] = None
+    tipo: Optional[str] = None
+    autoriza_foto: Optional[bool] = False
+    autoriza_datos: Optional[bool] = False
+    autoriza_publicacion: Optional[bool] = False
+    observaciones: Optional[str] = None
+    registrado_por: Optional[UUID] = None
+
 
 class ConsentimientoCreate(ConsentimientoBase):
     pass
 
-class ConsentimientoUpdate(ConsentimientoBase):
-    pass
+
+class ConsentimientoUpdate(BaseModel):
+    fecha: Optional[date] = None
+    tipo: Optional[str] = None
+    autoriza_foto: Optional[bool] = None
+    autoriza_datos: Optional[bool] = None
+    autoriza_publicacion: Optional[bool] = None
+    observaciones: Optional[str] = None
+    registrado_por: Optional[UUID] = None
+
 
 class ConsentimientoOut(ConsentimientoBase):
     id: int
-    created_at: Optional[str]
-    updated_at: Optional[str]
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
     class Config:
         from_attributes = True
 

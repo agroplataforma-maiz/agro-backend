@@ -1,6 +1,6 @@
-from pydantic import BaseModel, Field
-from typing import Optional, List
-from datetime import datetime, date
+from pydantic import BaseModel, Field, ConfigDict
+from typing import Optional, List, Dict, Any
+from datetime import datetime, date, timezone
 from decimal import Decimal
 from uuid import UUID
 
@@ -87,3 +87,39 @@ class MuestraNutrimentalResponse(MuestraNutrimentalBase):
 
     class Config:
         from_attributes = True
+
+# Observacion Fenologica 
+
+class ObservacionFenologicaCreate(BaseModel):
+    parcela_id: UUID
+    germoplasma_id: UUID
+    etapa_fenologica_id: Optional[int] = None
+    parte_planta: Optional[str] = None
+    severidad: Optional[str] = None
+    diagnostico: Optional[str] = None
+    notas: Optional[str] = None
+    fotografias: List[Dict[str, Any]] = Field(default_factory=list)
+
+class ObservacionFenologicaUpdate(BaseModel):
+    etapa_fenologica_id: Optional[int] = None
+    parte_planta: Optional[str] = None
+    severidad: Optional[str] = None
+    diagnostico: Optional[str] = None
+    notas: Optional[str] = None
+    fotografias: Optional[List[Dict[str, Any]]] = None
+    estado: Optional[str] = None
+
+class ObservacionFenologicaResponse(BaseModel):
+    id: str
+    parcela_id: str
+    germoplasma_id: str
+    etapa_fenologica_id: Optional[int] = None
+    parte_planta: Optional[str] = None
+    severidad: Optional[str] = None
+    diagnostico: Optional[str] = None
+    notas: Optional[str] = None
+    capturista_id: Optional[str] = None
+    fotografias: List[Dict[str, Any]] = Field(default_factory=list)
+    fecha_observacion: datetime
+    estado: str = "activo"
+    model_config = ConfigDict(from_attributes=True)
