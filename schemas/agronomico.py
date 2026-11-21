@@ -1,3 +1,54 @@
+"""
+Esquemas Pydantic: Eje Agronómico
+
+Descripción:
+Define los esquemas de validación, creación y respuesta para los catálogos
+de prácticas agrícolas y sistemas de manejo, cultivo y almacenamiento.
+Incluye esquemas para respuestas anidadas de prácticas agrícolas con su
+tipo de práctica relacionado.
+
+==================== MODELOS ====================
+
+1. TIPO DE PRÁCTICA
+   - TipoPracticaBase
+   - TipoPracticaCreate
+   - TipoPractica
+
+2. PRÁCTICA AGRÍCOLA
+   - PracticaAgricolaBase
+   - PracticaAgricolaCreate
+   - PracticaAgricola
+
+3. SISTEMA DE MANEJO
+   - SistemaManejoBase
+   - SistemaManejoCreate
+   - SistemaManejo
+
+4. SISTEMA DE CULTIVO
+   - SistemaCultivoBase
+   - SistemaCultivoCreate
+   - SistemaCultivo
+
+5. MÉTODO DE ALMACENAMIENTO
+   - MetodoAlmacenamientoBase
+   - MetodoAlmacenamientoCreate
+   - MetodoAlmacenamiento
+
+6. RESPUESTAS ANIDADAS
+   - TipoPracticaNested
+   - PracticaAgricolaConTipo
+
+==================== FUNCIONALIDAD ====================
+
+- Esquemas Base: definen los campos y tipos de datos de cada modelo.
+- Esquemas Create: permiten validar los datos para la creación de registros.
+- Esquemas de respuesta: incorporan identificadores y fechas de registro
+  cuando corresponde.
+- Respuestas anidadas: permiten incluir la información del tipo de práctica
+  dentro de la respuesta de una práctica agrícola.
+- Compatibilidad ORM: utiliza from_attributes = True para permitir la
+  conversión de objetos ORM de SQLAlchemy a esquemas Pydantic.
+"""
 from typing import Dict
 from pydantic import BaseModel
 from typing import Optional

@@ -1,3 +1,94 @@
+"""
+Router: Catálogos del Eje de Trazabilidad y Geodatos
+Descripción:
+    Administra los catálogos utilizados para clasificar productos de dron,
+    formatos de archivo, capas SIG, fuentes de captura, fuentes de información,
+    orígenes de muestras y orígenes de semillas.
+
+    Proporciona operaciones de consulta, registro, actualización y eliminación
+    de los elementos de cada catálogo, así como una ruta general de estado
+    del módulo y una verificación de conexión con la base de datos.
+
+==================== SECCIÓN 1: ESTADO DEL MÓDULO ====================
+
+1. RUTAS GENERALES
+   GET     /                       → Comprueba que el catálogo está funcionando.
+   GET     /healthcheck            → Verifica la conexión con la base de datos mediante SELECT 1.
+
+==================== SECCIÓN 2: CATÁLOGOS DE TRAZABILIDAD ====================
+
+2. TIPO DE PRODUCTO DE DRON
+   GET     /tipo_producto_dron              → Lista los tipos de productos de dron con paginación.
+   GET     /tipo_producto_dron/{producto_id} → Obtiene un tipo de producto de dron por ID.
+   POST    /tipo_producto_dron              → Registra un nuevo tipo de producto de dron.
+   PUT     /tipo_producto_dron/{producto_id} → Actualiza un tipo de producto de dron.
+   DELETE  /tipo_producto_dron/{producto_id} → Elimina un tipo de producto de dron.
+
+3. FORMATO DE ARCHIVO
+   GET     /formato_archivo                 → Lista los formatos de archivo con paginación.
+   GET     /formato_archivo/{formato_id}    → Obtiene un formato de archivo por ID.
+   POST    /formato_archivo                 → Registra un nuevo formato de archivo.
+   PUT     /formato_archivo/{formato_id}    → Actualiza un formato de archivo.
+   DELETE  /formato_archivo/{formato_id}    → Elimina un formato de archivo.
+
+4. TIPO DE CAPA SIG
+   GET     /tipo_capa_sig                   → Lista los tipos de capas SIG con paginación.
+   GET     /tipo_capa_sig/{capa_id}         → Obtiene un tipo de capa SIG por ID.
+   POST    /tipo_capa_sig                   → Registra un nuevo tipo de capa SIG.
+   PUT     /tipo_capa_sig/{capa_id}         → Actualiza un tipo de capa SIG.
+   DELETE  /tipo_capa_sig/{capa_id}         → Elimina un tipo de capa SIG.
+
+5. FUENTE DE CAPTURA
+   GET     /fuente_captura                  → Lista las fuentes de captura con paginación.
+   GET     /fuente_captura/{fuente_id}      → Obtiene una fuente de captura por ID.
+   POST    /fuente_captura                  → Registra una nueva fuente de captura.
+   PUT     /fuente_captura/{fuente_id}      → Actualiza una fuente de captura.
+   DELETE  /fuente_captura/{fuente_id}      → Elimina una fuente de captura.
+
+6. FUENTE DE INFORMACIÓN
+   GET     /fuente_informacion              → Lista las fuentes de información con paginación.
+   GET     /fuente_informacion/{fuente_id}  → Obtiene una fuente de información por ID.
+   POST    /fuente_informacion              → Registra una nueva fuente de información.
+   PUT     /fuente_informacion/{fuente_id}  → Actualiza una fuente de información.
+   DELETE  /fuente_informacion/{fuente_id}  → Elimina una fuente de información.
+
+7. ORIGEN DE MUESTRA
+   GET     /origen_muestra                  → Lista los orígenes de muestras con paginación.
+   GET     /origen_muestra/{origen_id}      → Obtiene un origen de muestra por ID.
+   POST    /origen_muestra                  → Registra un nuevo origen de muestra.
+   PUT     /origen_muestra/{origen_id}      → Actualiza un origen de muestra.
+   DELETE  /origen_muestra/{origen_id}      → Elimina un origen de muestra.
+
+8. ORIGEN DE SEMILLA
+   GET     /origen_semilla                  → Lista los orígenes de semillas con paginación.
+   GET     /origen_semilla/{origen_id}      → Obtiene un origen de semilla por ID.
+   POST    /origen_semilla                  → Registra un nuevo origen de semilla.
+   PUT     /origen_semilla/{origen_id}      → Actualiza un origen de semilla.
+   DELETE  /origen_semilla/{origen_id}      → Elimina un origen de semilla.
+
+==================== RESUMEN ====================
+
+Total de secciones: 2
+Total de grupos funcionales: 8
+Total de catálogos: 7
+Total de endpoints declarados: 37
+Total de rutas únicas: 37
+
+Distribución por método HTTP:
+- GET:    16
+- POST:    7
+- PUT:     7
+- DELETE:  7
+
+Características:
+- Los siete catálogos cuentan con operaciones CRUD completas.
+- Los listados utilizan paginación mediante limit y offset.
+- Límite predeterminado: 100 registros.
+- Límite máximo: 1000 registros.
+- Las operaciones utilizan SQLAlchemy y PostgreSQL.
+- Los modelos pertenecen al módulo models.trazabilidad.
+- Los esquemas de respuesta y creación pertenecen a schemas.trazabilidad.
+"""
 from pydoc import text
 
 from fastapi import APIRouter, Depends, HTTPException

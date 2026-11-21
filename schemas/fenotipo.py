@@ -1,3 +1,64 @@
+"""
+Esquemas Pydantic: Eje Fenotípico
+
+Descripción:
+Define los esquemas de validación, creación, actualización y respuesta
+para el registro de información fenotípica y nutrimental del maíz.
+Incluye catálogos de tipos de fenotipo y etapas fenológicas, muestras
+nutrimentales con sus respectivas submuestras y observaciones fenológicas.
+
+==================== CATÁLOGOS FENOTÍPICOS ====================
+
+1. TIPO DE FENOTIPO
+   - TipoFenotipoBase
+   - TipoFenotipoCreate
+   - TipoFenotipo
+
+2. ETAPA FENOLÓGICA
+   - EtapaFenologicaBase
+   - EtapaFenologicaCreate
+   - EtapaFenologica
+
+==================== MUESTRAS NUTRIMENTALES ====================
+
+3. SUBMUESTRA NUTRIMENTAL
+   - SubmuestraNutrimentalBase
+   - SubmuestraNutrimentalCreate
+   - SubmuestraNutrimentalResponse
+
+4. MUESTRA NUTRIMENTAL
+   - MuestraNutrimentalBase
+   - MuestraNutrimentalCreate
+   - MuestraNutrimentalResponse
+
+==================== OBSERVACIONES FENOLÓGICAS ====================
+
+5. OBSERVACIÓN FENOLÓGICA
+   - ObservacionFenologicaCreate
+   - ObservacionFenologicaUpdate
+   - ObservacionFenologicaResponse
+
+==================== FUNCIONALIDAD ====================
+
+- Catálogos: permiten definir tipos de fenotipo y etapas de desarrollo
+  fenológico del maíz.
+- Submuestras nutrimentales: registran características de mazorcas,
+  como color, longitud, diámetro, peso y número de hileras.
+- Muestras nutrimentales: permiten registrar información de colecta,
+  germoplasma, parcela, comunidad, laboratorio y análisis.
+- Relación entre muestras: permite asociar varias submuestras a una
+  muestra nutrimental.
+- Validaciones: establece restricciones para valores numéricos, como
+  cantidades mayores que cero y medidas o pesos no negativos.
+- Observaciones fenológicas: permiten registrar la etapa fenológica,
+  parte de la planta, severidad, diagnóstico, notas y fotografías.
+- Actualización: permite modificar los datos de una observación
+  fenológica, incluyendo su estado.
+- Identificación: utiliza UUID para relacionar muestras y observaciones
+  con parcelas y germoplasmas.
+- Compatibilidad ORM: utiliza from_attributes = True o ConfigDict para
+  permitir la conversión de objetos ORM a esquemas Pydantic.
+"""
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, List, Dict, Any
 from datetime import datetime, date, timezone

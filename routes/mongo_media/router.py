@@ -1,3 +1,108 @@
+"""
+Router: Multimedia y Evidencias
+Descripción: Gestión de archivos multimedia, fotografías de parcelas,
+evidencias fenotípicas e imágenes de germoplasma.
+Permite cargar, consultar, actualizar y eliminar archivos, así como
+administrar sus metadatos y generar enlaces temporales de acceso.
+
+==================== MULTIMEDIA DE PARCELAS ====================
+
+1. REGISTRO Y CARGA
+   POST    /medios-parcela         → Registra los metadatos de un medio asociado a una parcela.
+   POST    /medios-parcela/upload  → Sube una fotografía de parcela, registra sus coordenadas GPS en PostGIS y guarda sus metadatos en MongoDB.
+
+2. CONSULTA
+   GET     /medios-parcela             → Lista los medios registrados y genera sus URL temporales.
+   GET     /medios-parcela/{mongo_id}  → Obtiene un medio por su ID de MongoDB.
+
+3. POLÍGONO DE PARCELA
+   POST    /medios-parcela/parcela/{parcela_id}/preview-poligono → Construye y valida un polígono a partir de puntos GPS. Calcula su superficie y devuelve el resultado en GeoJSON. No guarda el polígono.
+
+4. ACTUALIZACIÓN Y ELIMINACIÓN
+   PATCH   /medios-parcela/{mongo_id}  → Actualiza los metadatos o reemplaza la imagen.
+   DELETE  /medios-parcela/{mongo_id}  → Elimina el archivo del almacenamiento y sus metadatos de MongoDB.
+
+==================== EVIDENCIAS FENOTÍPICAS ====================
+
+1. REGISTRO
+   POST    /evidencias-fenotipicas/upload  → Sube evidencias asociadas a una caracterización de maíz. Admite fotografías, videos, audios, documentos PDF, modelos 3D y otros archivos permitidos.
+
+2. CONSULTA
+   GET     /evidencias-fenotipicas             → Lista evidencias con filtros por caracterización, parcela, germoplasma, sección, característica y tipo de medio.
+   GET     /evidencias-fenotipicas/{mongo_id}  → Obtiene una evidencia fenotípica por su ID.
+
+3. ACTUALIZACIÓN Y ELIMINACIÓN
+   PATCH   /evidencias-fenotipicas/{mongo_id}  → Actualiza los metadatos o reemplaza el archivo de evidencia.
+   DELETE  /evidencias-fenotipicas/{mongo_id}  → Elimina el archivo del almacenamiento y sus metadatos de MongoDB.
+
+==================== IMÁGENES DE GERMOPLASMA ====================
+
+1. REGISTRO
+   POST    /germoplasma/{germoplasma_id}/imagenes  → Sube y registra una imagen asociada a un germoplasma.
+
+2. CONSULTA
+   GET     /germoplasma/{germoplasma_id}/imagenes  → Lista las imágenes asociadas a un germoplasma.
+   GET     /germoplasma/imagenes/{mongo_id}        → Obtiene una imagen por su ID de MongoDB.
+
+3. ACTUALIZACIÓN Y ELIMINACIÓN
+   PATCH   /germoplasma/imagenes/{mongo_id}  → Actualiza los metadatos o reemplaza una imagen.
+   DELETE  /germoplasma/imagenes/{mongo_id}  → Elimina la imagen del almacenamiento y su registro en MongoDB.
+
+==================== FUNCIONES AUXILIARES ====================
+
+- serializar()
+  → Convierte el identificador ObjectId de MongoDB a texto.
+
+- crear_documento()
+  → Registra documentos y agrega información de auditoría.
+
+- listar_documentos()
+  → Obtiene los documentos de una colección MongoDB.
+
+- obtener_documento()
+  → Busca un documento por su identificador MongoDB.
+
+==================== ALMACENAMIENTO Y BASES DE DATOS ====================
+
+- PostgreSQL/PostGIS:
+  → Registra ubicaciones GPS de fotografías de parcelas.
+  → Consulta información de germoplasma.
+
+- MongoDB:
+  → Almacena metadatos de medios de parcelas.
+  → Almacena evidencias fenotípicas.
+  → Almacena imágenes de germoplasma.
+
+- AWS S3 / Cloudflare R2:
+  → Almacena físicamente los archivos multimedia.
+  → Genera URL temporales para consultar los archivos.
+  → Permite reemplazar y eliminar archivos.
+
+==================== RESUMEN ====================
+
+Total de módulos funcionales: 3
+Total de endpoints activos: 17
+
+Distribución:
+- Multimedia de parcelas: 7 endpoints.
+- Evidencias fenotípicas: 5 endpoints.
+- Imágenes de germoplasma: 5 endpoints.
+
+Operaciones:
+- POST: 5
+- GET: 6
+- PATCH: 3
+- DELETE: 3
+
+Nota:
+- Las rutas de multimedia general y medios culturales están comentadas,
+  por lo que no se consideran endpoints activos.
+- El endpoint de vista previa del polígono solamente valida y genera
+  el resultado; no guarda el polígono.
+- Los endpoints activos requieren autenticación mediante
+  get_usuario_actual.
+- No se identificaron rutas activas duplicadas.
+"""
 from datetime import datetime, timezone
 from pathlib import Path
 from pydantic import ValidationError

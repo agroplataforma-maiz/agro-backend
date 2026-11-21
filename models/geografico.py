@@ -1,3 +1,19 @@
+"""
+Módulo: Modelos geográficos
+Descripción:
+    Define los modelos SQLAlchemy para registrar el historial de parcelas
+    y las actividades realizadas en campo.
+
+==================== MODELOS ====================
+
+1. HistorialParcela
+   Tabla: geografico.historial_parcela
+   → Registra antecedentes de cultivo y manejo de parcelas.
+
+2. ActividadCampo
+   Tabla: geografico.actividad_campo
+   → Registra prácticas agrícolas y actividades realizadas durante las visitas.
+"""
 from sqlalchemy import Column, Integer, SmallInteger, Boolean, Text, Date, DateTime, ForeignKey, TIMESTAMP, func
 from sqlalchemy.dialects.postgresql import UUID
 

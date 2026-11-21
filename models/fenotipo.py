@@ -1,3 +1,29 @@
+"""
+Módulo: Modelos fenotípicos
+Descripción:
+    Define los modelos SQLAlchemy para los catálogos fenotípicos
+    y el registro de muestras nutrimentales.
+
+==================== CATÁLOGOS ====================
+
+1. TipoFenotipo
+   Tabla: catalogo.tipo_fenotipo
+   → Define tipos de características fenotípicas.
+
+2. EtapaFenologica
+   Tabla: catalogo.etapa_fenologica
+   → Clasifica las etapas de desarrollo del cultivo.
+
+==================== REGISTROS FENOTÍPICOS ====================
+
+3. MuestraNutrimental
+   Tabla: fenotipico.muestra_nutrimental
+   → Registra muestras para análisis nutrimental.
+
+4. SubmuestraNutrimental
+   Tabla: fenotipico.submuestra_nutrimental
+   → Almacena características y medidas de cada submuestra.
+"""
 from database import Base
 from sqlalchemy import Column, Integer, String, Text, TIMESTAMP, Date, SmallInteger, Numeric, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID

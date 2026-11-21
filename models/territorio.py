@@ -1,3 +1,19 @@
+"""
+Modelos territoriales de Agroplataforma.
+Define los catálogos geográficos de estados, municipios y localidades,
+así como las colonias asociadas a la estructura territorial.
+
+Modelos:
+- Estado: catálogo de entidades federativas.
+- Municipio: información municipal, claves INEGI y datos geográficos.
+- Localidad: datos demográficos, geográficos y de identificación de localidades.
+- Colonia: registro de colonias vinculadas a localidades.
+
+Total: 4 modelos y 4 tablas.
+Esquemas: catalogo (3 tablas) y core (1 tabla).
+Relaciones mediante claves foráneas entre estado, municipio,
+localidad y colonia.
+"""
 from database import Base
 from sqlalchemy import CHAR, DECIMAL, Column, ForeignKey, Integer, String, Boolean, TIMESTAMP, SmallInteger
 from sqlalchemy.dialects.postgresql import UUID

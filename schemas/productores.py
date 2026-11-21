@@ -1,3 +1,102 @@
+"""
+Esquemas Pydantic: Productores
+
+Descripción:
+Define los esquemas para el registro, consulta y actualización de información
+de productores de la plataforma. Permite administrar datos personales,
+demográficos, de contacto, experiencia agrícola y ubicación territorial.
+También contempla la vinculación de productores con cuentas de usuario
+existentes y la conversión de usuarios con rol visualizador en productores.
+
+==================== ENUMERACIONES ====================
+
+1. GÉNERO DEL PRODUCTOR
+   - GeneroProductor
+     * masculino
+     * femenino
+     * no_binario
+     * prefiere_no_decir
+
+2. ESTADO CIVIL DEL PRODUCTOR
+   - EstadoCivilProductor
+     * soltero
+     * casado
+     * union_libre
+     * divorciado
+     * viudo
+     * otro
+
+==================== MODELOS ====================
+
+1. PRODUCTOR - CREACIÓN
+   - ProductorCrear
+     * nombres
+     * apellido_paterno
+     * apellido_materno
+     * fecha_nacimiento
+     * genero
+     * estado_civil
+     * anios_experiencia
+     * telefono
+     * correo_electronico
+     * tipo_productor_id
+     * comunidad_id
+     * municipio_id
+     * localidad_id
+     * ubicacion_id
+     * user_id
+     * username
+     * password
+
+2. PRODUCTOR - RESPUESTA
+   - ProductorRespuesta
+     * id
+     * nombres
+     * apellido_paterno
+     * apellido_materno
+     * telefono
+     * correo_electronico
+     * creado_en
+     * actualizado_en
+
+3. PRODUCTOR - ACTUALIZACIÓN DE VISUALIZADOR
+   - ProductorVisualizadorActualizar
+     * apellido_paterno
+     * apellido_materno
+     * fecha_nacimiento
+     * genero
+     * estado_civil
+     * anios_experiencia
+     * telefono
+     * tipo_productor_id
+     * comunidad_id
+     * municipio_id
+     * localidad_id
+     * ubicacion_id
+
+==================== FUNCIONALIDAD ====================
+
+- Registro de productores: permite crear perfiles con información personal,
+  datos de contacto, experiencia y ubicación.
+- Información demográfica: contempla fecha de nacimiento, género y estado civil.
+- Experiencia agrícola: permite registrar los años de experiencia del productor.
+- Contacto: admite teléfono y correo electrónico validado mediante EmailStr.
+- Clasificación: permite asociar un tipo de productor mediante tipo_productor_id.
+- Ubicación territorial: permite relacionar al productor con comunidad,
+  municipio, localidad y ubicación geográfica.
+- Vinculación de usuarios: permite asociar un productor con una cuenta
+  existente mediante user_id.
+- Credenciales: contempla username y password opcionales para los procesos
+  de creación que requieran datos de acceso.
+- Respuesta de datos: proporciona el identificador UUID, información básica
+  del productor y fechas de creación y actualización.
+- Compatibilidad ORM: ProductorRespuesta utiliza ConfigDict(from_attributes=True)
+  para permitir la construcción del esquema desde atributos de objetos.
+- Conversión de visualizador: permite completar los datos faltantes de un
+  usuario visualizador para convertirlo en productor.
+- Conservación de información: la actualización de visualizador contempla
+  conservar automáticamente los datos existentes del usuario.
+"""
 from datetime import date, datetime
 from enum import Enum
 from typing import Optional

@@ -1,3 +1,23 @@
+"""
+Módulo: Modelos del sistema
+Descripción:
+    Define los modelos SQLAlchemy para gestionar usuarios,
+    bitácoras de actividad y claves de acceso a la API.
+
+==================== MODELOS ====================
+
+1. Usuario
+   Tabla: sistema.usuario
+   → Almacena cuentas, credenciales, roles y estado de los usuarios.
+
+2. Bitacora
+   Tabla: sistema.bitacora
+   → Registra acciones, eventos y actividad del sistema.
+
+3. ApiKey
+   Tabla: sistema.api_key
+   → Gestiona claves de acceso a la API asociadas a usuarios.
+"""
 from sqlalchemy import Column, String, Boolean, DateTime, BigInteger, Text, ForeignKey, CheckConstraint
 from sqlalchemy.dialects.postgresql import UUID, ENUM
 from sqlalchemy.sql import func

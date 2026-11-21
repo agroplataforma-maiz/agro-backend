@@ -1,3 +1,56 @@
+"""
+Router: Organizaciones, Comunidades y API Keys
+Descripción: Gestión de organizaciones, comunidades y claves de acceso
+             a la API de Agroplataforma.
+
+==================== ORGANIZACIONES ====================
+
+1. INVESTIGADORES Y PROPIETARIOS
+   GET     /organizaciones/investigadores-disponibles  → Listar investigadores disponibles para crear organizaciones.
+   GET     /organizaciones/propietarios  → Listar organizaciones con sus respectivos propietarios.
+
+2. GESTIÓN DE ORGANIZACIONES
+   POST    /organizaciones  → Registrar una nueva organización.
+   GET     /organizaciones  → Listar organizaciones activas.
+   DELETE  /organizaciones/{organizacion_id}  → Desactivar una organización y sus membresías activas.
+
+3. MIEMBROS DE ORGANIZACIONES
+   POST    /organizaciones/{organizacion_id}/miembros  → Agregar un usuario como miembro de una organización.
+   GET     /organizaciones/{organizacion_id}/miembros  → Listar los miembros activos de una organización.
+   DELETE  /organizaciones/{organizacion_id}/miembros/{usuario_id}  → Desactivar la membresía de un usuario.
+
+==================== COMUNIDADES ====================
+
+1. CATÁLOGOS Y CONSULTAS
+   GET     /comunidades/municipios  → Listar municipios disponibles.
+   GET     /comunidades/tipos  → Consultar los tipos de comunidad disponibles.
+
+2. GESTIÓN DE COMUNIDADES
+   GET     /comunidades  → Listar comunidades registradas.
+   GET     /comunidades/{comunidad_id}  → Consultar una comunidad por su identificador.
+   POST    /comunidades  → Registrar una nueva comunidad.
+   PUT     /comunidades/{comunidad_id}  → Actualizar la información de una comunidad.
+   DELETE  /comunidades/{comunidad_id}  → Eliminar una comunidad.
+
+==================== API KEYS ====================
+
+1. GESTIÓN DE CLAVES DE ACCESO
+   POST    /api-keys  → Generar y registrar una nueva API Key.
+   GET     /api-keys  → Listar las API Keys del usuario autenticado.
+   PATCH   /api-keys/{api_key_id}/desactivar  → Desactivar una API Key.
+   PATCH   /api-keys/{api_key_id}/activar  → Activar nuevamente una API Key.
+
+==================== RESUMEN ====================
+
+Total de módulos: 3
+Total de operaciones declaradas: 22
+
+Módulos:
+- Organizaciones.
+- Comunidades.
+- API Keys.
+
+"""
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import func
@@ -764,10 +817,6 @@ def generar_hash_api_key(api_key: str):
     ).hexdigest()
 
 
-# ============================================================
-# CREAR API KEY
-# ============================================================
-
 @router.post(
     "/api-keys",
     status_code=status.HTTP_201_CREATED,
@@ -787,10 +836,8 @@ def crear_api_key(
             detail="El nombre de la API Key es obligatorio"
         )
 
-    # Generar clave original
     api_key_original = generar_api_key()
 
-    # Generar hash para almacenar en PostgreSQL
     api_key_hash = generar_hash_api_key(api_key_original)
 
     nueva_api_key = ApiKey(
@@ -823,10 +870,6 @@ def crear_api_key(
     }
 
 
-# ============================================================
-# LISTAR API KEYS DEL USUARIO
-# ============================================================
-
 @router.get(
     "/api-keys",
     tags=["API Keys"]
@@ -856,10 +899,6 @@ def listar_api_keys(
         for api in api_keys
     ]
 
-
-# ============================================================
-# DESACTIVAR API KEY
-# ============================================================
 
 @router.patch(
     "/api-keys/{api_key_id}/desactivar",
@@ -901,11 +940,6 @@ def desactivar_api_key(
         "mensaje": "API Key desactivada correctamente",
         "id": str(api.id)
     }
-
-
-# ============================================================
-# ACTIVAR API KEY
-# ============================================================
 
 @router.patch(
     "/api-keys/{api_key_id}/activar",

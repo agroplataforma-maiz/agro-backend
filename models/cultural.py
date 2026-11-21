@@ -1,3 +1,52 @@
+"""
+Módulo: Modelos culturales
+Descripción:
+    Define los modelos SQLAlchemy para gestionar los catálogos y registros
+    culturales relacionados con el maíz y las comunidades.
+
+==================== CATÁLOGOS ====================
+
+1. TipoRitualAgricola
+   Tabla: catalogo.tipo_ritual_agricola
+
+2. TipoNarrativaOral
+   Tabla: catalogo.tipo_narrativa_oral
+
+3. CategoriaSaberAgricola
+   Tabla: catalogo.categoria_saber_agricola
+
+4. Ocasion
+   Tabla: catalogo.ocasion
+
+5. MecanismoTransmision
+   Tabla: catalogo.mecanismo_transmision
+
+6. VinculoMaiz
+   Tabla: catalogo.vinculo_maiz
+
+==================== REGISTROS CULTURALES ====================
+
+7. SaberTradicional
+   Tabla: cultural.saber_tradicional
+
+8. RitualAgricola
+   Tabla: cultural.ritual_agricola
+
+9. NarrativaOral
+   Tabla: cultural.narrativa_oral
+
+10. GastronomiaTradicional
+    Tabla: cultural.gastronomia_tradicional
+
+11. TransmisionConocimiento
+    Tabla: cultural.transmision_conocimiento
+
+12. IdentidadCultural
+    Tabla: cultural.identidad_cultural
+
+13. NombreLenguaOriginaria
+    Tabla: cultural.nombre_lengua_originaria
+"""
 from sqlalchemy import Boolean, Column, Date, ForeignKey, Integer, SmallInteger, String, Text, TIMESTAMP
 from database import Base
 from sqlalchemy.dialects.postgresql import UUID

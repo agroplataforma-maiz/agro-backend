@@ -1,3 +1,68 @@
+"""
+Esquemas Pydantic: Información Ambiental
+
+Descripción:
+Define los esquemas de validación, creación y actualización para el registro
+de información ambiental de las parcelas. Permite documentar mediciones
+relacionadas con las condiciones climáticas, características del suelo,
+topografía y cobertura, identificando la fuente de información y el método
+utilizado para obtener cada medición.
+
+==================== ENUMERACIONES ====================
+
+1. VARIABLE AMBIENTAL
+   - VariableAmbiental
+     * TEMPERATURA
+     * PRECIPITACION
+     * HUMEDAD
+     * HUMEDAD_SUELO
+     * TIPO_SUELO
+     * PH
+     * ALTITUD
+     * PENDIENTE
+     * EXPOSICION
+     * COBERTURA
+     * CONDICIONES_CLIMATICAS
+
+2. FUENTE DE DATOS AMBIENTALES
+   - FuenteDatosAmbientales
+     * MANUAL
+     * SENSOR
+     * FUENTE_EXTERNA
+
+==================== MODELOS ====================
+
+1. MEDICIÓN AMBIENTAL
+   - MedicionAmbientalCreate
+
+2. INFORMACIÓN AMBIENTAL - CREACIÓN
+   - InformacionAmbientalCreate
+
+3. INFORMACIÓN AMBIENTAL - ACTUALIZACIÓN
+   - InformacionAmbientalUpdate
+
+==================== FUNCIONALIDAD ====================
+
+- Variables ambientales: permite clasificar las mediciones de temperatura,
+  precipitación, humedad, suelo, pH, altitud, pendiente, exposición y cobertura.
+- Mediciones: registra el valor, unidad, método de medición y responsable.
+- Registro ambiental: permite asociar varias mediciones a una parcela y
+  establecer la fecha de recopilación.
+- Fuentes de información: identifica si los datos provienen de registros
+  manuales, sensores o fuentes externas.
+- Identificación de fuentes: permite registrar un identificador para
+  reconocer el sensor o fuente de información utilizada.
+- Validación de mediciones: exige un valor, método de medición y responsable,
+  además de validar que la unidad no esté vacía cuando se proporciona.
+- Validación de registros: exige al menos una medición y evita repetir
+  variables ambientales dentro del mismo registro.
+- Validación de sensores: exige un identificador de fuente cuando los datos
+  provienen de un sensor.
+- Actualización parcial: permite modificar la fecha, mediciones y fuente
+  de información sin exigir el envío de todos los campos.
+- Control de actualización: exige al menos un campo y valida que las
+  mediciones proporcionadas no estén vacías ni contengan variables repetidas.
+"""
 from datetime import date
 from enum import Enum
 from typing import Any

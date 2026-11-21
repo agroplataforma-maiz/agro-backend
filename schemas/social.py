@@ -1,3 +1,245 @@
+"""
+Esquemas Pydantic: Información Sociocultural, Productores y Gestión de Personal
+
+Descripción:
+Define los esquemas Pydantic para administrar información sociocultural,
+datos de productores, perfiles socioeconómicos, seguridad alimentaria,
+redes de intercambio, registros culturales y relaciones entre productores
+y personal técnico. También contempla la gestión de investigadores,
+técnicos de campo y asignaciones de productores.
+
+El archivo reúne diferentes módulos de información relacionados con
+la dimensión social, cultural y operativa de la Agroplataforma.
+
+==================== ENUMERACIONES ====================
+
+No se definen enumeraciones en este archivo.
+
+==================== MODELOS ====================
+
+1. CATÁLOGOS SOCIOCULTURALES
+   - TipoProductorBase
+   - TipoProductorCreate
+   - TipoProductor
+   - LenguaBase
+   - LenguaCreate
+   - Lengua
+   - PuebloOriginarioBase
+   - PuebloOriginarioCreate
+   - PuebloOriginario
+
+2. PRODUCTORES
+   - ProductorBase
+   - ProductorCreate
+   - ProductorUpdate
+   - ProductorOut
+
+3. CONSENTIMIENTOS
+   - ConsentimientoBase
+   - ConsentimientoCreate
+   - ConsentimientoUpdate
+   - ConsentimientoOut
+
+4. PERFIL SOCIOECONÓMICO
+   - PerfilSocioeconomicoBase
+   - PerfilSocioeconomicoCreate
+   - PerfilSocioeconomicoUpdate
+   - PerfilSocioeconomicoOut
+
+5. SEGURIDAD ALIMENTARIA
+   - SeguridadAlimentariaBase
+   - SeguridadAlimentariaCreate
+   - SeguridadAlimentariaUpdate
+   - SeguridadAlimentariaOut
+
+6. RED DE INTERCAMBIO
+   - RedIntercambioBase
+   - RedIntercambioCreate
+   - RedIntercambioUpdate
+   - RedIntercambioOut
+
+7. RELACIÓN PRODUCTOR - PRÁCTICA
+   - ProductorPracticaBase
+   - ProductorPracticaCreate
+   - ProductorPracticaUpdate
+   - ProductorPracticaOut
+
+8. RELACIÓN PRODUCTOR - LENGUA
+   - ProductorLenguaBase
+   - ProductorLenguaCreate
+   - ProductorLenguaUpdate
+   - ProductorLenguaOut
+
+9. VULNERABILIDAD CLIMÁTICA
+   - VulnerabilidadClimaticaBase
+   - VulnerabilidadClimaticaCreate
+   - VulnerabilidadClimaticaUpdate
+   - VulnerabilidadClimaticaOut
+
+10. NOTIFICACIONES
+    - NotificacionBase
+    - NotificacionCreate
+    - NotificacionUpdate
+    - NotificacionOut
+
+11. GEOLOCALIZACIÓN DE PRODUCTORES
+    - GeolocalizacionProductorBase
+    - GeolocalizacionProductorCreate
+    - GeolocalizacionProductorUpdate
+    - GeolocalizacionProductorOut
+
+12. SABER TRADICIONAL
+    - SaberTradicionalBase
+    - SaberTradicionalCreate
+    - SaberTradicionalUpdate
+    - SaberTradicionalOut
+
+13. RITUAL AGRÍCOLA
+    - RitualAgricolaBase
+    - RitualAgricolaCreate
+    - RitualAgricolaUpdate
+    - RitualAgricolaOut
+
+14. NARRATIVA ORAL
+    - NarrativaOralBase
+    - NarrativaOralCreate
+    - NarrativaOralUpdate
+    - NarrativaOralOut
+
+15. GASTRONOMÍA TRADICIONAL
+    - GastronomiaTradicionalBase
+    - GastronomiaTradicionalCreate
+    - GastronomiaTradicionalUpdate
+    - GastronomiaTradicionalOut
+
+16. TRANSMISIÓN DEL CONOCIMIENTO
+    - TransmisionConocimientoBase
+    - TransmisionConocimientoCreate
+    - TransmisionConocimientoUpdate
+    - TransmisionConocimientoOut
+
+17. IDENTIDAD CULTURAL
+    - IdentidadCulturalBase
+    - IdentidadCulturalCreate
+    - IdentidadCulturalUpdate
+    - IdentidadCulturalOut
+
+18. NOMBRE DE LENGUA ORIGINARIA
+    - NombreLenguaOriginariaBase
+    - NombreLenguaOriginariaCreate
+    - NombreLenguaOriginariaUpdate
+    - NombreLenguaOriginariaOut
+
+19. TÉCNICOS DE CAMPO
+    - TecnicoCampoOut
+    - TecnicoCampoCrear
+    - TecnicoCampoRespuesta
+
+20. ASIGNACIÓN TÉCNICO - PRODUCTOR
+    - TecnicoProductorCreate
+    - TecnicoProductorOut
+
+21. INVESTIGADORES
+    - InvestigadorCrear
+    - InvestigadorRespuesta
+
+==================== FUNCIONALIDAD ====================
+
+- Catálogos socioculturales: administra tipos de productores, lenguas
+  y pueblos originarios, incluyendo nombres propios, familias lingüísticas,
+  variantes, claves INALI y regiones históricas.
+
+- Productores: contempla información personal, fecha de nacimiento,
+  género, estado civil, experiencia, contacto y ubicación territorial.
+
+- Consentimientos: registra autorizaciones relacionadas con fotografías,
+  tratamiento de datos y publicación de información, además de observaciones
+  y responsables del registro.
+
+- Perfil socioeconómico: permite documentar escolaridad, superficies
+  agrícolas, cultivos, decisiones de siembra y diferentes indicadores
+  físicos y de salud.
+
+- Seguridad alimentaria: registra la composición del hogar, gastos
+  alimentarios, disponibilidad de maíz, diversidad alimentaria, frecuencia
+  de consumo de alimentos y respuestas relacionadas con indicadores ELCSA.
+
+- Red de intercambio: permite documentar el intercambio de semillas,
+  participación en ferias, decisiones sobre cultivos, servicios disponibles
+  y recepción de capacitaciones.
+
+- Relación productor-práctica: permite asociar productores con prácticas
+  agrícolas mediante sus identificadores.
+
+- Relación productor-lengua: permite registrar las lenguas que utiliza
+  un productor e identificar si alguna es su lengua materna.
+
+- Vulnerabilidad climática: contempla esquemas para creación, actualización
+  y respuesta de información sobre vulnerabilidad climática. Los campos
+  todavía están pendientes de definición.
+
+- Notificaciones: permite registrar título, mensaje, tipo, estado de lectura,
+  usuario destinatario y fechas relacionadas con el envío.
+
+- Geolocalización de productores: contempla esquemas para gestionar
+  información de ubicación de productores. Los campos todavía están
+  pendientes de definición.
+
+- Saber tradicional: permite documentar conocimientos agrícolas,
+  descripciones en lengua originaria, formas de aprendizaje, generaciones,
+  vigencia, importancia y evidencias multimedia.
+
+- Ritual agrícola: registra rituales asociados a comunidades, lenguas,
+  ciclos agrícolas, participantes, elementos utilizados, lugares de
+  realización, vigencia y evidencias multimedia.
+
+- Narrativa oral: permite registrar relatos, transcripciones, contenidos
+  en lengua originaria, temas principales, vínculo con el maíz, contexto
+  de narración y evidencias de audio o video.
+
+- Gastronomía tradicional: contempla información de comunidad, nombre
+  del platillo, nombre en lengua originaria y lengua asociada. Los demás
+  campos están pendientes de definición.
+
+- Transmisión del conocimiento: incluye esquemas para creación,
+  actualización y respuesta, pero sus campos todavía no están definidos.
+
+- Identidad cultural: incluye esquemas para creación, actualización
+  y respuesta, pero sus campos todavía no están definidos.
+
+- Nombre de lengua originaria: incluye esquemas para creación,
+  actualización y respuesta, pero sus campos todavía no están definidos.
+
+- Técnicos de campo: permite representar información del técnico,
+  su cuenta de usuario, especialidad, zona asignada, estado de actividad
+  y fechas de registro y actualización.
+
+- Asignación técnico-productor: permite asociar técnicos de campo
+  con productores, registrar el estado de la asignación, fechas,
+  notas y responsables de asignar o finalizar la relación.
+
+- Investigadores: contempla la creación y respuesta de información
+  de investigadores, incluyendo credenciales, correo electrónico,
+  nombre completo, institución, especialidad, ORCID, país y notas.
+
+- Gestión de personal técnico: permite registrar técnicos de campo
+  mediante credenciales, correo electrónico, nombre completo,
+  institución, especialidad y notas.
+
+==================== VALIDACIONES Y CONFIGURACIÓN ====================
+
+- EmailStr: se utiliza para validar direcciones de correo electrónico
+  en los esquemas de creación y respuesta de investigadores y técnicos.
+- UUID: se utiliza en identificadores de productores, usuarios,
+  consentimientos y relaciones de personal técnico.
+- Configuración ORM: varios esquemas de respuesta utilizan
+  from_attributes=True para permitir la lectura de atributos de objetos.
+- Campos opcionales: diferentes modelos permiten registrar información
+  parcial mediante campos Optional.
+- Valores predeterminados: algunos campos incluyen valores iniciales,
+  como autorizaciones de consentimiento en False, notificaciones
+  no leídas y estados de asignación activos.
+"""
 from pydantic import BaseModel, EmailStr
 from typing import Optional
 from datetime import date, datetime

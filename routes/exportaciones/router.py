@@ -1,3 +1,54 @@
+"""
+Router: Exportación de información
+Descripción: Permite consultar los módulos disponibles y exportar información
+              de la Agroplataforma en formatos JSON, CSV y Excel.
+              Las exportaciones están restringidas al administrador.
+
+==================== MÓDULOS DISPONIBLES ====================
+
+1. CONSULTA DE MÓDULOS
+   GET     /modulos                     → Lista los módulos disponibles para exportación.
+
+==================== EXPORTACIÓN JSON ====================
+
+2. EXPORTACIÓN JSON
+   GET     /{modulo}/json               → Exporta información de un módulo en formato JSON.
+                                          Actualmente implementado para productores.
+
+==================== EXPORTACIÓN CSV ====================
+
+3. EXPORTACIÓN CSV
+   GET     /{modulo}/csv                → Exporta las tablas configuradas de un módulo
+                                          en archivos CSV agrupados dentro de un ZIP.
+
+==================== EXPORTACIÓN EXCEL ====================
+
+4. EXPORTACIÓN EXCEL
+   GET     /{modulo}/excel              → Exporta las tablas configuradas de un módulo
+                                          en un archivo Excel con hojas independientes.
+
+==================== FORMATOS Y ORIGEN DE DATOS ====================
+
+- JSON: Exportación implementada actualmente para productores.
+- CSV: Exportación de tablas PostgreSQL en archivos ZIP.
+- Excel: Exportación de tablas PostgreSQL en hojas independientes.
+- PostgreSQL: Productores, parcelas, germoplasma, social, cultural,
+              fenotípico, agronómico, geográfico, ambiental y trazabilidad.
+- MongoDB: Multimedia aparece como módulo disponible, pero su exportación
+           todavía no está implementada para CSV ni Excel.
+
+==================== SEGURIDAD ====================
+
+- Todos los endpoints requieren autenticación con rol administrador.
+
+==================== RESUMEN ====================
+
+Total de endpoints: 4
+Módulos disponibles: 11
+Formatos de exportación: JSON, CSV y Excel
+Rol autorizado: administrador
+
+"""
 import json
 import csv
 import io

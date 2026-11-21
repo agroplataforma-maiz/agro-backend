@@ -1,3 +1,60 @@
+"""
+Esquemas Pydantic: Información Agronómica
+
+Descripción:
+Define los esquemas de validación, creación y actualización para el registro
+de información agronómica de las parcelas. Permite documentar variables
+relacionadas con el ciclo agrícola, prácticas de cultivo, manejo, fertilización,
+riego, desarrollo fenológico y rendimiento del maíz.
+
+==================== ENUMERACIONES ====================
+
+1. VARIABLE AGRONÓMICA
+   - VariableAgronomica
+     * FECHA_SIEMBRA
+     * CICLO
+     * SUPERFICIE_SEMBRADA
+     * DENSIDAD
+     * SISTEMA_CULTIVO
+     * PRACTICAS_AGRICOLAS
+     * FERTILIZACION
+     * RIEGO
+     * MANEJO_MALEZAS
+     * MANEJO_PLAGAS
+     * ETAPA_FENOLOGICA
+     * FECHA_ESTIMADA_COSECHA
+     * RENDIMIENTO_OBSERVADO
+
+==================== MODELOS ====================
+
+1. INFORMACIÓN AGRONÓMICA - CREACIÓN
+   - InformacionAgronomicaCreate
+
+2. INFORMACIÓN AGRONÓMICA - ACTUALIZACIÓN
+   - InformacionAgronomicaUpdate
+
+==================== FUNCIONALIDAD ====================
+
+- Registro agronómico: permite asociar información con una parcela mediante
+  su identificador UUID.
+- Clasificación de variables: utiliza una enumeración para identificar
+  el tipo de información agronómica registrada.
+- Registro de valores: permite almacenar valores de diferentes tipos
+  mediante el atributo valor.
+- Unidades de medida: permite especificar la unidad correspondiente
+  a cada variable.
+- Trazabilidad: registra la fecha, el método de medición y el responsable
+  de proporcionar la información.
+- Información complementaria: permite asociar el ciclo agrícola y la etapa
+  fenológica correspondiente.
+- Validación de creación: exige un valor, un método de medición y un
+  responsable; además, requiere etapa_fenologica_id cuando la variable
+  corresponde a una etapa fenológica.
+- Actualización parcial: permite modificar valores, unidades, fechas,
+  métodos de medición, responsables y datos complementarios.
+- Validación de actualización: exige al menos un campo y evita valores
+  nulos en el atributo valor cuando se proporciona para actualizar.
+"""
 from datetime import date
 from enum import Enum
 from typing import Any

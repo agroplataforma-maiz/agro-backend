@@ -1,3 +1,84 @@
+"""
+Esquemas Pydantic: Caracterización de Maíz
+
+Descripción:
+Define los esquemas de validación para registrar y actualizar la
+caracterización fenotípica del maíz. Organiza las características en tres
+componentes: planta, mazorca y grano. Permite registrar cada característica
+mediante un estado que indica si el dato es conocido, no registrado,
+no aplica o está pendiente de medición.
+
+==================== ENUMERACIONES ====================
+
+1. ESTADO DEL DATO
+   - EstadoDato
+     * conocido
+     * no_registrado
+     * no_aplica
+     * pendiente_medicion
+
+==================== MODELOS ====================
+
+1. DATO DE CARACTERIZACIÓN
+   - DatoCaracterizacion
+   - Valida la relación entre el estado, el valor y la unidad.
+
+2. CARACTERIZACIÓN DE PLANTA
+   - PlantaCaracterizacion
+   - Altura
+   - Número de hojas
+   - Diámetro del tallo
+   - Arquitectura
+   - Coloración
+   - Vigor
+
+3. CARACTERIZACIÓN DE MAZORCA
+   - MazorcaCaracterizacion
+   - Longitud
+   - Diámetro
+   - Número de hileras
+   - Forma
+   - Color
+   - Disposición de granos
+
+4. CARACTERIZACIÓN DE GRANO
+   - GranoCaracterizacion
+   - Color
+   - Forma
+   - Tamaño
+   - Textura
+   - Características observadas
+
+5. ESQUEMA DE CREACIÓN
+   - CaracterizacionMaizCreate
+   - parcela_id
+   - germoplasma_id
+   - planta
+   - mazorca
+   - grano
+   - observaciones_generales
+
+6. ESQUEMA DE ACTUALIZACIÓN
+   - CaracterizacionMaizUpdate
+   - planta
+   - mazorca
+   - grano
+   - observaciones_generales
+
+==================== FUNCIONALIDAD ====================
+
+- Estados de información: permite identificar si una característica es
+  conocida, no registrada, no aplicable o está pendiente de medición.
+- Validación de datos: cuando el estado es conocido, exige un valor.
+- Control de valores: impide registrar valores o unidades cuando el estado
+  no corresponde a conocido.
+- Características opcionales: permite crear una caracterización sin
+  completar todas las características de planta, mazorca y grano.
+- Identificación de registros: utiliza UUID para relacionar la
+  caracterización con una parcela y un germoplasma.
+- Actualización parcial: permite modificar los componentes de la
+  caracterización sin exigir que todos estén presentes.
+"""
 from enum import Enum
 from typing import Any
 from uuid import UUID

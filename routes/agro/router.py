@@ -1,3 +1,68 @@
+"""
+Router: Eje Agropecuario
+Descripción: Gestión de catálogos agropecuarios, germoplasma de maíz nativo,
+siembras y actividades de campo de Agroplataforma.
+
+==================== CATÁLOGOS AGRO ====================
+
+1. RAZA DE MAÍZ
+   GET     /raza_maiz                         → Listar razas de maíz.
+   GET     /raza_maiz/{raza_id}               → Consultar una raza de maíz.
+
+2. COLOR DE GRANO
+   GET     /color_grano                       → Listar colores de grano.
+   GET     /color_grano/{color_id}            → Consultar un color de grano.
+
+3. ESTADO DE CONSERVACIÓN
+   GET     /estado_conservacion               → Listar estados de conservación.
+   GET     /estado_conservacion/{estado_id}   → Consultar un estado de conservación.
+
+4. USO DEL MAÍZ
+   GET     /uso_maiz                          → Listar usos del maíz.
+   GET     /uso_maiz/{uso_id}                 → Consultar un uso del maíz.
+
+5. TIPO DE PRÁCTICA
+   GET     /tipo_practica                     → Listar tipos de prácticas agrícolas.
+
+6. PRÁCTICA AGRÍCOLA
+   GET     /practica_agricola                 → Listar prácticas agrícolas.
+
+7. SISTEMA DE MANEJO
+   GET     /sistema_manejo                    → Listar sistemas de manejo.
+
+8. SISTEMA DE CULTIVO
+   GET     /sistema_cultivo                   → Listar sistemas de cultivo.
+
+9. MÉTODO DE ALMACENAMIENTO
+   GET     /metodo_almacenamiento             → Listar métodos de almacenamiento.
+
+==================== GERMOPLASMA ====================
+
+10. GERMOPLASMA DE MAÍZ NATIVO
+    POST    /germoplasma                      → Registrar germoplasma.
+    GET     /germoplasma                      → Listar registros de germoplasma.
+    GET     /germoplasma/{germoplasma_id}     → Consultar un registro de germoplasma.
+    PATCH   /germoplasma/{germoplasma_id}     → Actualizar un registro de germoplasma.
+    DELETE  /germoplasma/{germoplasma_id}     → Eliminar un registro de germoplasma.
+
+==================== SIEMBRA ====================
+
+11. SIEMBRA
+    GET     /siembra                          → Listar siembras.
+    GET     /siembra/{siembra_id}             → Consultar una siembra y calcular su antigüedad.
+    POST    /siembra                          → Registrar una siembra.
+    PUT     /siembra/{siembra_id}             → Actualizar una siembra.
+    DELETE  /siembra/{siembra_id}             → Eliminar una siembra.
+
+==================== ACTIVIDADES DE CAMPO ====================
+
+12. ACTIVIDAD DE CAMPO
+    POST    /visitas-campo/{visita_id}/actividades  → Registrar una actividad en una visita de campo.
+    GET     /visitas-campo/{visita_id}/actividades  → Listar actividades de una visita.
+    GET     /actividad-campo/{actividad_id}   → Consultar una actividad de campo.
+    PUT     /actividad-campo/{actividad_id}   → Actualizar una actividad de campo.
+    DELETE  /actividad-campo/{actividad_id}   → Eliminar una actividad de campo.
+"""
 from fastapi import APIRouter, Depends, HTTPException, Query
 from uuid import UUID
 from datetime import date
@@ -676,6 +741,124 @@ def obtener_germoplasma(
 
     return germoplasma
 
+@router.patch(
+    "/germoplasma/{germoplasma_id}",
+    response_model=germplasma_schemes.GermoplasmaRespuesta,
+    tags=["Germoplasma"]
+)
+def actualizar_germoplasma(
+    germoplasma_id: UUID,
+    datos: germplasma_schemes.GermoplasmaActualizar,
+    db: Session = Depends(get_db)
+):
+    germoplasma = (
+        db.query(Germoplasma)
+        .filter(Germoplasma.id == germoplasma_id)
+        .first()
+    )
+
+    if not germoplasma:
+        raise HTTPException(
+            status_code=404,
+            detail="Germoplasma no encontrado"
+        )
+
+    cambios = datos.dict(exclude_unset=True)
+
+    # Verificar que no existan códigos o identificadores duplicados
+    identificador = cambios.get("identificador")
+    codigo_accesion = cambios.get("codigo_accesion")
+
+    if identificador is not None:
+        existente = (
+            db.query(Germoplasma)
+            .filter(
+                Germoplasma.identificador == identificador,
+                Germoplasma.id != germoplasma_id
+            )
+            .first()
+        )
+
+        if existente:
+            raise HTTPException(
+                status_code=409,
+                detail="El identificador ya está registrado"
+            )
+
+    if codigo_accesion is not None:
+        existente = (
+            db.query(Germoplasma)
+            .filter(
+                Germoplasma.codigo_accesion == codigo_accesion,
+                Germoplasma.id != germoplasma_id
+            )
+            .first()
+        )
+
+        if existente:
+            raise HTTPException(
+                status_code=409,
+                detail="El código de accesión ya está registrado"
+            )
+
+    try:
+        for campo, valor in cambios.items():
+            setattr(germoplasma, campo, valor)
+
+        db.commit()
+        db.refresh(germoplasma)
+
+    except Exception as e:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=400,
+            detail=f"No se pudo actualizar el germoplasma: {str(e)}"
+        )
+
+    return germoplasma
+@router.delete(
+    "/germoplasma/{germoplasma_id}",
+    status_code=200,
+    tags=["Germoplasma"]
+)
+def eliminar_germoplasma(
+    germoplasma_id: UUID,
+    db: Session = Depends(get_db)
+):
+    germoplasma = (
+        db.query(Germoplasma)
+        .filter(Germoplasma.id == germoplasma_id)
+        .first()
+    )
+
+    if not germoplasma:
+        raise HTTPException(
+            status_code=404,
+            detail="Germoplasma no encontrado"
+        )
+
+    try:
+        db.delete(germoplasma)
+        db.commit()
+
+    except Exception as e:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "No se pudo eliminar el germoplasma. "
+                "Es posible que tenga registros relacionados: "
+                f"{str(e)}"
+            )
+        )
+
+    return {
+        "mensaje": "Germoplasma eliminado correctamente",
+        "id": str(germoplasma_id)
+    }
+        
 # =================== SIEMBRA ===================
 
 @router.get("/siembra", tags=["Siembra"])

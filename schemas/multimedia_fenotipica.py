@@ -1,3 +1,76 @@
+"""
+Esquemas Pydantic: Multimedia Fenotípica
+
+Descripción:
+Define el esquema para registrar evidencias multimedia asociadas a las
+caracterizaciones fenotípicas del maíz. Permite vincular fotografías,
+videos, audios, documentos y productos geoespaciales con una caracterización
+específica, incorporando información de captura, ubicación, custodios,
+testimonios y fotografías históricas.
+
+==================== MODELOS ====================
+
+1. MULTIMEDIA FENOTÍPICA - CREACIÓN
+   - MultimediaFenotipicaCrear
+     * caracterizacion_id
+     * seccion
+     * caracteristica
+     * tipo_medio
+     * subtipo
+     * ruta_archivo
+     * nombre_archivo
+     * campo_origen
+     * uuid_envio
+     * fecha_captura
+     * modelo_captura
+     * resolucion
+     * registro_campo
+     * nombre_custodio
+     * testimonio_custodio
+     * fecha_entrevista
+     * es_fotografia_historica
+     * fecha_historica
+     * latitud
+     * longitud
+     * descripcion_ubicacion
+     * notas
+
+==================== FUNCIONALIDAD ====================
+
+- Asociación con caracterizaciones: utiliza caracterizacion_id para vincular
+  la evidencia con un registro de caracterización fenotípica.
+- Secciones del maíz: permite clasificar las evidencias en planta, mazorca,
+  grano o general.
+- Características fenotípicas: permite asociar evidencias con características
+  específicas:
+  * Planta: altura, numero_hojas, diametro_tallo, arquitectura, coloracion
+    y vigor.
+  * Mazorca: longitud, diametro, numero_hileras, forma, color y
+    disposicion_granos.
+  * Grano: color, forma, tamano, textura y caracteristicas_observadas.
+- Tipos de evidencia: admite fotografía, video, audio, documento,
+  fotografía de dron, ortomosaico, modelo 3D, resultado de laboratorio
+  y entrevista.
+- Información del archivo: permite registrar ruta, nombre, subtipo,
+  campo de origen e identificador de envío.
+- Información de captura: almacena fecha, modelo de captura y resolución.
+- Registro de campo: permite asociar una referencia al registro de campo.
+- Custodia y testimonios: permite documentar el nombre del custodio,
+  su testimonio y la fecha de entrevista.
+- Fotografías históricas: identifica fotografías históricas mediante
+  es_fotografia_historica y exige fecha_historica cuando está activado.
+- Información geográfica: permite registrar latitud, longitud y descripción
+  de ubicación.
+- Validación del identificador: exige que caracterizacion_id tenga
+  exactamente 24 caracteres.
+- Validación de características: exige una sección cuando se especifica
+  una característica y comprueba que corresponda a las permitidas
+  para dicha sección.
+- Validación de coordenadas: exige proporcionar latitud y longitud juntas.
+  Los valores deben encontrarse dentro de los rangos geográficos válidos.
+- Validación de entrevistas: exige el nombre del custodio o su testimonio
+  cuando el tipo de medio es entrevista.
+"""
 from datetime import datetime
 from typing import Literal, Optional
 

@@ -1,3 +1,20 @@
+"""
+Modelos de catálogos y trazabilidad de Agroplataforma.
+Define los catálogos relacionados con productos de dron, formatos de archivo,
+capas SIG, fuentes de captura e información y origen de materiales agrícolas,
+así como el registro de fuentes y archivos multimedia.
+
+Modelos:
+- Catálogos: TipoProductoDron, FormatoArchivo, TipoCapaSIG,
+  FuenteCaptura, FuenteInformacion, OrigenSemilla y OrigenMuestra.
+- Trazabilidad: TrazabilidadFormatoArchivo, TrazabilidadFuente,
+  OrigenMaterialAgricola y Multimedia.
+
+Total: 11 modelos y 11 tablas.
+Esquemas: catalogo (7 tablas) y trazabilidad (4 tablas).
+Relaciones mediante claves foráneas entre multimedia, formatos de archivo,
+fuentes de trazabilidad y usuarios del sistema.
+"""
 from sqlalchemy import Boolean, Column, Date, DateTime, ForeignKey, Integer, String, Text, TIMESTAMP, text
 from sqlalchemy.dialects.postgresql import UUID
 from database import Base

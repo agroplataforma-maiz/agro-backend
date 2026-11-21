@@ -1,3 +1,29 @@
+"""
+Módulo: Modelos de germoplasma
+Descripción:
+    Define los modelos SQLAlchemy para los catálogos y el registro
+    de germoplasma de maíz de la Agroplataforma.
+
+==================== CATÁLOGOS ====================
+
+1. RazaMaiz
+   Tabla: catalogo.raza_maiz
+
+2. ColorGrano
+   Tabla: catalogo.color_grano
+
+3. EstadoConservacion
+   Tabla: catalogo.estado_conservacion
+
+4. UsoMaiz
+   Tabla: catalogo.uso_maiz
+
+==================== REGISTRO PRINCIPAL ====================
+
+5. Germoplasma
+   Tabla: core.germoplasma
+   → Registra accesiones de maíz, origen, características y conservación.
+"""
 from database import Base
 from sqlalchemy import Column, Integer, String, Text, Boolean, TIMESTAMP, SmallInteger, Date, ForeignKey, text
 from sqlalchemy.dialects.postgresql import UUID

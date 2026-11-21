@@ -1,3 +1,40 @@
+"""
+Módulo: Modelos sociales y notificaciones
+Descripción:
+    Define los modelos SQLAlchemy para gestionar productores,
+    técnicos, investigadores, información socioeconómica y
+    relaciones sociales de la Agroplataforma.
+
+==================== CATÁLOGOS ====================
+
+1. TipoProductor
+2. Lengua
+3. PuebloOriginario
+
+==================== MODELOS SOCIALES ====================
+
+4. ProductorUsuario
+5. TecnicoCampo
+6. TecnicoProductor
+7. ProductorPractica
+8. ProductorLengua
+9. Consentimiento
+10. PerfilSocioeconomico
+11. SeguridadAlimentaria
+12. RedIntercambio
+13. VulnerabilidadClimatica
+14. GeolocalizacionProductor
+15. Investigador
+
+==================== SISTEMA ====================
+
+16. Notificacion
+    → Gestiona notificaciones dirigidas a los usuarios.
+
+17. gastronomia_productor
+    → Tabla intermedia para relacionar productores
+      con registros de gastronomía tradicional.
+"""
 from sqlalchemy import DECIMAL, Boolean, CheckConstraint, Column, Date, DateTime, ForeignKey, Index, Integer, SmallInteger, String, Text, TIMESTAMP, UniqueConstraint, Table, text
 from database import Base
 from sqlalchemy.dialects.postgresql import UUID

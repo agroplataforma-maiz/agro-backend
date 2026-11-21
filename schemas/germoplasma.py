@@ -111,6 +111,46 @@ class GermoplasmaBase(BaseModel):
 class GermoplasmaCrear(GermoplasmaBase):
     pass
 
+class GermoplasmaActualizar(BaseModel):
+    identificador: Optional[str] = Field(
+        default=None, min_length=1, max_length=200
+    )
+    codigo_accesion: Optional[str] = Field(
+        default=None, min_length=1, max_length=30
+    )
+    nombre_local: Optional[str] = Field(
+        default=None, min_length=1, max_length=200
+    )
+    nombre_asignado_productor: Optional[str] = Field(
+        default=None, min_length=1, max_length=200
+    )
+
+    nombre_lengua_orig: Optional[str] = None
+
+    raza_id: Optional[int] = None
+    color_grano_id: Optional[int] = None
+
+    ciclo_vegetativo: Optional[str] = None
+    duracion_dias: Optional[int] = Field(default=None, gt=0)
+
+    estado_conservacion_id: Optional[int] = None
+    origen_muestra_id: Optional[int] = None
+
+    comunidad_id: Optional[UUID] = None
+    ubicacion_id: Optional[UUID] = None
+    tecnico_id: Optional[UUID] = None
+    productor_id: Optional[UUID] = None
+    fuente_id: Optional[int] = None
+
+    notas: Optional[str] = None
+    estado: Optional[str] = Field(
+        default=None,
+        pattern="^(activo|inactivo)$"
+    )
+    fecha_registro: Optional[date] = None
+
+    class Config:
+        from_attributes = True
 
 class GermoplasmaRespuesta(GermoplasmaBase):
     id: UUID

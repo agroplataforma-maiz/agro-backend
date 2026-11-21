@@ -1,3 +1,74 @@
+"""
+Router: Gestión de Productores y Vinculación de Usuarios
+Descripción:
+    Administra el registro, consulta, conversión, activación y desactivación
+    de productores dentro de la plataforma.
+
+    Permite vincular productores con cuentas de usuario existentes, crear
+    cuentas nuevas para productores y convertir usuarios con rol visualizador
+    en productores, conservando su cuenta de acceso.
+
+    El acceso a las operaciones está restringido a usuarios con roles de
+    administrador, investigador y técnico de campo.
+
+==================== SECCIÓN 1: CONSULTA DE PRODUCTORES ====================
+
+1. LISTADO DE PRODUCTORES
+   GET     /lista                                  → Lista los productores registrados en la plataforma.
+
+==================== SECCIÓN 2: GESTIÓN DE VISUALIZADORES ====================
+
+2. CONSULTA DE USUARIOS VISUALIZADORES
+   GET     /usuarios-visualizadores                → Lista los usuarios activos con rol visualizador.
+   GET     /usuarios-visualizadores/{user_id}       → Obtiene los datos de un visualizador por su ID.
+
+3. CONVERSIÓN DE VISUALIZADOR A PRODUCTOR
+   PATCH   /usuarios-visualizadores/{user_id}       → Convierte un usuario visualizador en productor y vincula su cuenta con el nuevo perfil.
+
+==================== SECCIÓN 3: REGISTRO DE PRODUCTORES ====================
+
+4. CREACIÓN DE PRODUCTORES
+   POST    /                                       → Registra un productor.
+                                                     Permite crear un productor sin cuenta,
+                                                     vincularlo a un usuario existente o
+                                                     crear una cuenta nueva.
+
+==================== SECCIÓN 4: ESTADO DE PRODUCTORES ====================
+
+5. ACTIVACIÓN Y DESACTIVACIÓN
+   PATCH   /{productor_id}/desactivar               → Desactiva un productor sin eliminar su registro.
+   PATCH   /{productor_id}/activar                  → Reactiva un productor previamente desactivado.
+
+==================== RESUMEN ====================
+
+Total de secciones: 4
+Total de grupos funcionales: 5
+Total de endpoints declarados: 8
+Total de rutas únicas: 8
+
+Distribución por método HTTP:
+- GET:    3
+- POST:   1
+- PATCH:  4
+- PUT:    0
+- DELETE: 0
+
+Modelos y relaciones:
+- Productor: perfil de información del productor.
+- Usuario: cuenta de acceso a la plataforma.
+- ProductorUsuario: relación entre el usuario y el perfil de productor.
+- Municipio, Localidad y Comunidad: referencias territoriales.
+- Ubicacion: referencia geográfica del productor.
+
+Seguridad:
+- requiere_rol: controla el acceso a las operaciones.
+- Roles autorizados: administrador, investigador y tecnico_campo.
+- hash_password: genera el hash de la contraseña al crear una cuenta.
+
+Base de datos:
+- PostgreSQL.
+- SQLAlchemy como ORM.
+"""
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError

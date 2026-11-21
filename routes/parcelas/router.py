@@ -1,3 +1,69 @@
+"""
+Router: Gestión de Parcelas e Historial de Parcelas
+Descripción:
+    Administra el registro, consulta, actualización y eliminación de parcelas
+    agrícolas, así como la gestión de su ubicación geográfica, historial
+    productivo y cálculo de superficie mediante PostGIS.
+
+    Permite consultar las parcelas propias de un productor y las parcelas
+    correspondientes a los productores asignados a un técnico de campo.
+
+==================== SECCIÓN 1: GESTIÓN DE PARCELAS ====================
+
+1. REGISTRO Y CONSULTA GENERAL
+   POST    /                              → Registra una parcela asociada a un productor.
+   GET     /                              → Lista todas las parcelas registradas.
+
+2. CONSULTAS POR USUARIO Y ASIGNACIONES
+   GET     /mis-parcelas                  → Lista las parcelas del productor autenticado.
+   GET     /asignadas                     → Lista las parcelas de los productores asignados al técnico autenticado.
+
+3. ACTUALIZACIÓN Y ELIMINACIÓN
+   PATCH   /{parcela_id}                  → Actualiza los datos de una parcela existente.
+   DELETE  /{parcela_id}                  → Elimina una parcela, siempre que no tenga registros relacionados.
+
+4. UBICACIÓN GEOGRÁFICA
+   PUT     /{parcela_id}/ubicacion        → Asigna una ubicación POINT existente a una parcela.
+
+==================== SECCIÓN 2: HISTORIAL DE PARCELAS ====================
+
+5. CONSULTA Y ADMINISTRACIÓN DEL HISTORIAL
+   GET     /{parcela_id}/historial        → Consulta el historial productivo de una parcela.
+   PUT     /historial-parcela/{historial_id} → Actualiza un registro del historial de parcela.
+   DELETE  /historial-parcela/{historial_id} → Elimina un registro del historial de parcela.
+
+==================== SECCIÓN 3: INFORMACIÓN GEOGRÁFICA ====================
+
+6. CÁLCULO DE SUPERFICIE
+   GET     /{parcela_id}/superficie       → Calcula la superficie del polígono de una parcela en m² y hectáreas, y actualiza su superficie registrada.
+
+==================== RESUMEN ====================
+
+Total de secciones: 3
+Total de grupos funcionales: 6
+Total de endpoints declarados: 11
+Total de rutas únicas: 11
+
+Distribución por método HTTP:
+- GET:    5
+- POST:   1
+- PUT:    3
+- PATCH:  1
+- DELETE: 1
+
+Tecnologías y almacenamiento:
+- PostgreSQL: almacenamiento de parcelas e historial.
+- PostGIS: manejo de geometrías, ubicaciones y cálculo de superficies.
+- SQLAlchemy: consultas y operaciones sobre la base de datos.
+- WKT: representación de polígonos geográficos.
+- Sistema de coordenadas: SRID 4326.
+- Proyección para cálculo de superficie: EPSG:32614.
+
+Control de acceso:
+- Autenticación mediante get_usuario_actual en las rutas protegidas.
+- Productores: registro y consulta de sus propias parcelas.
+- Técnicos de campo: registro y consulta de parcelas de productores asignados.
+"""
 from uuid import UUID
 from datetime import date
 
@@ -427,6 +493,153 @@ def listar_parcelas_asignadas(
         })
 
     return resultado
+
+# =================== ACTUALIZAR PARCELA ===================
+
+@router.patch(
+    "/{parcela_id}",
+    summary="Actualizar parcela",
+    description="Actualiza los datos de una parcela existente."
+)
+def actualizar_parcela(
+    parcela_id: UUID,
+    datos: dict,
+    db: Session = Depends(get_db),
+    usuario_actual=Depends(get_usuario_actual)
+):
+    parcela = (
+        db.query(Parcela)
+        .filter(Parcela.id == parcela_id)
+        .first()
+    )
+
+    if not parcela:
+        raise HTTPException(
+            status_code=404,
+            detail="Parcela no encontrada"
+        )
+
+    campos_permitidos = {
+        "nombre",
+        "superficie_ha",
+        "sistema_manejo_id",
+        "tenencia",
+        "topografia",
+        "ubicacion_id",
+        "poligono",
+        "densidad_plantas_ha",
+        "observaciones_sitio"
+    }
+
+    cambios = {
+        campo: valor
+        for campo, valor in datos.items()
+        if campo in campos_permitidos
+    }
+
+    if not cambios:
+        raise HTTPException(
+            status_code=400,
+            detail="No se proporcionaron campos válidos para actualizar"
+        )
+
+    try:
+        for campo, valor in cambios.items():
+            if campo == "poligono":
+                db.execute(
+                    text("""
+                        UPDATE core.parcela
+                        SET poligono = ST_GeomFromText(:poligono, 4326)
+                        WHERE id = :id
+                    """),
+                    {
+                        "poligono": valor,
+                        "id": parcela_id
+                    }
+                )
+            else:
+                setattr(parcela, campo, valor)
+
+        db.commit()
+        db.refresh(parcela)
+
+    except Exception as e:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=400,
+            detail=f"Error al actualizar parcela: {str(e)}"
+        )
+
+    poligono_wkt = db.execute(
+        text("""
+            SELECT ST_AsText(poligono)
+            FROM core.parcela
+            WHERE id = :id
+        """),
+        {"id": parcela_id}
+    ).scalar()
+
+    return {
+        "mensaje": "Parcela actualizada correctamente",
+        "id": parcela.id,
+        "nombre": parcela.nombre,
+        "superficie_ha": parcela.superficie_ha,
+        "sistema_manejo_id": parcela.sistema_manejo_id,
+        "tenencia": parcela.tenencia,
+        "topografia": parcela.topografia,
+        "productor_id": parcela.productor_id,
+        "ubicacion_id": parcela.ubicacion_id,
+        "poligono": poligono_wkt,
+        "densidad_plantas_ha": parcela.densidad_plantas_ha,
+        "observaciones_sitio": parcela.observaciones_sitio,
+        "creado_en": parcela.creado_en,
+        "actualizado_en": parcela.actualizado_en
+    }
+# =================== ELIMINAR PARCELA ===================
+
+@router.delete(
+    "/{parcela_id}",
+    summary="Eliminar parcela",
+    description="Elimina una parcela existente."
+)
+def eliminar_parcela(
+    parcela_id: UUID,
+    db: Session = Depends(get_db),
+    usuario_actual=Depends(get_usuario_actual)
+):
+    parcela = (
+        db.query(Parcela)
+        .filter(Parcela.id == parcela_id)
+        .first()
+    )
+
+    if not parcela:
+        raise HTTPException(
+            status_code=404,
+            detail="Parcela no encontrada"
+        )
+
+    try:
+        db.delete(parcela)
+        db.commit()
+
+        return {
+            "ok": True,
+            "mensaje": "Parcela eliminada correctamente",
+            "parcela_id": str(parcela_id)
+        }
+
+    except Exception:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "No se puede eliminar la parcela porque tiene "
+                "registros relacionados. Verifica sus relaciones."
+            )
+        )
 
 # ASIGNAR UBICACION A PARCELA
 

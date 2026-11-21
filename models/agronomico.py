@@ -1,3 +1,31 @@
+"""
+Módulo: Modelos agronómicos
+Descripción:
+    Define los modelos SQLAlchemy de los catálogos agronómicos
+    de la Agroplataforma.
+
+==================== MODELOS ====================
+
+1. TipoPractica
+   Tabla: catalogo.tipo_practica
+   → Clasifica las prácticas agrícolas.
+
+2. PracticaAgricola
+   Tabla: catalogo.practica_agricola
+   → Registra prácticas agrícolas y su tipo asociado.
+
+3. SistemaManejo
+   Tabla: catalogo.sistema_manejo
+   → Define sistemas de manejo agrícola.
+
+4. SistemaCultivo
+   Tabla: catalogo.sistema_cultivo
+   → Define sistemas de cultivo.
+
+5. MetodoAlmacenamiento
+   Tabla: catalogo.metodo_almacenamiento
+   → Registra métodos de almacenamiento.
+"""
 from database import Base
 from sqlalchemy import Column, Integer, String, Text, Boolean, TIMESTAMP, ForeignKey
 from sqlalchemy.orm import relationship

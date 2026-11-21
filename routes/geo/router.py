@@ -1,3 +1,70 @@
+"""
+Router: Eje Territorial
+Descripción: Gestión de catálogos geográficos y territoriales de la Agroplataforma.
+Permite administrar estados, municipios, comunidades, localidades y colonias.
+
+==================== CATÁLOGOS TERRITORIALES ====================
+
+1. ESTADOS
+   GET     /estado                  → Lista los estados registrados (con paginación).
+   GET     /estado/{estado_id}      → Obtiene un estado por su ID.
+   POST    /estado                  → Registra un nuevo estado.
+   PUT     /estado/{estado_id}      → Actualiza la información de un estado.
+   DELETE  /estado/{estado_id}      → Elimina un estado.
+
+2. MUNICIPIOS
+   GET     /municipio               → Lista los municipios registrados (con paginación).
+   GET     /municipio/{municipio_id}→ Obtiene un municipio por su ID.
+   POST    /municipio               → Registra un nuevo municipio.
+   PUT     /municipio/{municipio_id}→ Actualiza la información de un municipio.
+   DELETE  /municipio/{municipio_id}→ Elimina un municipio.
+
+3. COMUNIDADES
+   GET     /comunidad               → Lista las comunidades registradas (con paginación).
+   GET     /comunidad/{comunidad_id}→ Obtiene una comunidad por su ID.
+   POST    /comunidad               → Registra una nueva comunidad.
+   PUT     /comunidad/{comunidad_id}→ Actualiza la información de una comunidad.
+   DELETE  /comunidad/{comunidad_id}→ Elimina una comunidad.
+
+4. LOCALIDADES
+   GET     /localidad               → Lista las localidades registradas (con paginación y filtro opcional por municipio_id).
+   GET     /localidad/{localidad_id}→ Obtiene una localidad por su ID.
+   POST    /localidad               → Registra una nueva localidad.
+   PUT     /localidad/{localidad_id}→ Actualiza la información de una localidad.
+   DELETE  /localidad/{localidad_id}→ Elimina una localidad.
+
+5. COLONIAS
+   GET     /colonia                 → Lista las colonias registradas (con paginación).
+   GET     /colonia/{colonia_id}    → Obtiene una colonia por su ID.
+   POST    /colonia                 → Registra una nueva colonia.
+   PUT     /colonia/{colonia_id}    → Actualiza la información de una colonia.
+   DELETE  /colonia/{colonia_id}    → Elimina una colonia.
+
+==================== RESUMEN ====================
+
+Total de catálogos: 5
+Total de endpoints: 25
+
+Operaciones por catálogo:
+- GET: 2 (listado y consulta por ID).
+- POST: 1 (registro).
+- PUT: 1 (actualización).
+- DELETE: 1 (eliminación).
+
+Base de datos:
+- PostgreSQL mediante SQLAlchemy.
+
+Modelos utilizados:
+- Estado
+- Municipio
+- Comunidad
+- Localidad
+- Colonia
+
+Nota:
+- Los listados utilizan paginación mediante limit y offset.
+- El listado de localidades permite filtrar por municipio_id.
+"""
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 

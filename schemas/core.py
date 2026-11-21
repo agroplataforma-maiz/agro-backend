@@ -1,3 +1,61 @@
+"""
+Esquemas Pydantic: Organizaciones, Siembra y Comunidad
+
+Descripción:
+Define los esquemas de validación, creación y respuesta para la gestión
+de organizaciones, integrantes, siembras, comunidades, propietarios,
+investigadores disponibles y creación de claves API.
+
+==================== MODELOS ====================
+
+1. ORGANIZACIÓN
+   - OrganizacionCrear
+   - OrganizacionRespuesta
+
+2. MIEMBROS DE ORGANIZACIÓN
+   - OrganizacionMiembroCrear
+   - OrganizacionMiembroRespuesta
+
+3. SIEMBRA
+   - SiembraBase
+   - SiembraCreate
+   - SiembraRespuesta
+
+4. INFORMACIÓN DEL PROPIETARIO DE ORGANIZACIÓN
+   - OrganizacionPropietarioRespuesta
+
+5. INVESTIGADORES DISPONIBLES
+   - InvestigadorDisponibleRespuesta
+
+6. COMUNIDAD
+   - ComunidadBase
+   - ComunidadCrear
+   - ComunidadRespuesta
+
+7. CLAVE API
+   - ApiKeyCrear
+
+==================== FUNCIONALIDAD ====================
+
+- Organizaciones: permite registrar organizaciones y consultar su información,
+  incluyendo su propietario y estado de actividad.
+- Miembros: permite registrar usuarios como integrantes de una organización
+  y consultar su fecha de ingreso y estado.
+- Siembra: permite registrar información del ciclo agrícola, fechas de siembra,
+  corte y cosecha, densidad y rendimiento.
+- Edad del cultivo: incluye campos para representar la edad de la siembra
+  en días, meses y años.
+- Propietarios: permite consultar el nombre y correo electrónico del
+  propietario de una organización.
+- Investigadores: define la estructura de respuesta para consultar
+  investigadores disponibles.
+- Comunidades: permite registrar información territorial, cultural,
+  ecológica y relacionada con la presencia de maíz nativo.
+- Validaciones: establece límites de longitud para nombres y rangos de
+  puntuación de diversidad ecológica y riqueza cultural.
+- Claves API: define el esquema para registrar el nombre de una integración
+  o servicio externo.
+"""
 from uuid import UUID
 from datetime import datetime, date
 from typing import Optional

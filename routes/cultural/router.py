@@ -1,3 +1,119 @@
+"""
+Router: Eje Cultural
+Descripción: Gestión de catálogos y registros culturales relacionados
+             con el maíz nativo y los conocimientos tradicionales.
+
+==================== CATÁLOGOS CULTURALES ====================
+
+1. TIPO DE RITUAL AGRÍCOLA
+   GET     /tipo_ritual_agricola                    → Listar tipos de rituales agrícolas.
+   GET     /tipo_ritual_agricola/{ritual_id}        → Consultar un tipo de ritual agrícola.
+   POST    /tipo_ritual_agricola                    → Registrar un tipo de ritual agrícola.
+   DELETE  /tipo_ritual_agricola/{ritual_id}        → Eliminar un tipo de ritual agrícola.
+
+2. TIPO DE NARRATIVA ORAL
+   GET     /tipo_narrativa_oral                     → Listar tipos de narrativas orales.
+   GET     /tipo_narrativa_oral/{narrativa_id}      → Consultar un tipo de narrativa oral.
+   POST    /tipo_narrativa_oral                     → Registrar un tipo de narrativa oral.
+   PUT     /tipo_narrativa_oral/{narrativa_id}      → Actualizar un tipo de narrativa oral.
+   DELETE  /tipo_narrativa_oral/{narrativa_id}      → Eliminar un tipo de narrativa oral.
+
+3. CATEGORÍA DE SABER AGRÍCOLA
+   GET     /categoria_saber_agricola               → Listar categorías de saber agrícola.
+   GET     /categoria_saber_agricola/{categoria_id} → Consultar una categoría de saber agrícola.
+   POST    /categoria_saber_agricola               → Registrar una categoría de saber agrícola.
+   PUT     /categoria_saber_agricola/{categoria_id} → Actualizar una categoría de saber agrícola.
+   DELETE  /categoria_saber_agricola/{categoria_id} → Eliminar una categoría de saber agrícola.
+
+4. OCASIÓN
+   GET     /ocasion                                 → Listar ocasiones.
+   GET     /ocasion/{ocasion_id}                    → Consultar una ocasión.
+   POST    /ocasion                                 → Registrar una ocasión.
+   PUT     /ocasion/{ocasion_id}                    → Actualizar una ocasión.
+   DELETE  /ocasion/{ocasion_id}                    → Eliminar una ocasión.
+
+5. MECANISMO DE TRANSMISIÓN
+   GET     /mecanismo_transmision                   → Listar mecanismos de transmisión.
+   GET     /mecanismo_transmision/{transmision_id}  → Consultar un mecanismo de transmisión.
+   POST    /mecanismo_transmision                   → Registrar un mecanismo de transmisión.
+   PUT     /mecanismo_transmision/{transmision_id}  → Actualizar un mecanismo de transmisión.
+   DELETE  /mecanismo_transmision/{transmision_id}  → Eliminar un mecanismo de transmisión.
+
+6. VÍNCULO CON EL MAÍZ
+   GET     /vinculo_maiz                            → Listar vínculos con el maíz.
+   GET     /vinculo_maiz/{vinculo_id}               → Consultar un vínculo con el maíz.
+   POST    /vinculo_maiz                            → Registrar un vínculo con el maíz.
+   PUT     /vinculo_maiz/{vinculo_id}               → Actualizar un vínculo con el maíz.
+   DELETE  /vinculo_maiz/{vinculo_id}               → Eliminar un vínculo con el maíz.
+
+==================== REGISTROS CULTURALES ====================
+
+1. RITUALES AGRÍCOLAS
+   GET     /rituales_agricolas                      → Listar rituales agrícolas.
+   GET     /rituales_agricolas/{ritual_id}          → Consultar un ritual agrícola.
+   POST    /rituales_agricolas                      → Registrar un ritual agrícola.
+   PUT     /rituales_agricolas/{ritual_id}          → Actualizar un ritual agrícola.
+   DELETE  /rituales_agricolas/{ritual_id}          → Eliminar un ritual agrícola.
+
+2. NARRATIVAS ORALES
+   GET     /narrativa                               → Listar narrativas orales.
+   GET     /narrativa/{narrativa_id}                → Consultar una narrativa oral.
+   POST    /narrativa                               → Registrar una narrativa oral.
+   PUT     /narrativa/{narrativa_id}                → Actualizar una narrativa oral.
+   DELETE  /narrativa/{narrativa_id}                → Eliminar una narrativa oral.
+
+3. GASTRONOMÍA TRADICIONAL
+   GET     /gastronomia                             → Listar registros gastronómicos tradicionales.
+   GET     /gastronomia/{gastronomia_id}            → Consultar un registro gastronómico.
+   POST    /gastronomia                             → Registrar gastronomía tradicional.
+   PUT     /gastronomia/{gastronomia_id}            → Actualizar un registro gastronómico.
+   DELETE  /gastronomia/{gastronomia_id}            → Eliminar un registro gastronómico.
+
+4. TRANSMISIÓN DE CONOCIMIENTOS
+   GET     /transmision                             → Listar transmisiones de conocimiento.
+   GET     /transmision/{transmision_id}            → Consultar una transmisión de conocimiento.
+   POST    /transmision                             → Registrar una transmisión de conocimiento.
+   PUT     /transmision/{transmision_id}            → Actualizar una transmisión de conocimiento.
+   DELETE  /transmision/{transmision_id}            → Eliminar una transmisión de conocimiento.
+
+5. IDENTIDAD CULTURAL
+   GET     /identidad                               → Listar identidades culturales.
+   GET     /identidad/{identidad_id}                → Consultar una identidad cultural.
+   POST    /identidad                               → Registrar una identidad cultural.
+   PUT     /identidad/{identidad_id}                → Actualizar una identidad cultural.
+   DELETE  /identidad/{identidad_id}               → Eliminar una identidad cultural.
+
+6. NOMBRES DE LENGUAS ORIGINARIAS
+   GET     /nombres_lenguas_originarias             → Listar nombres de lenguas originarias.
+   GET     /nombres_lenguas_originarias/{nombre_id} → Consultar un nombre de lengua originaria.
+   POST    /nombres_lenguas_originarias             → Registrar un nombre de lengua originaria.
+   PUT     /nombres_lenguas_originarias/{nombre_id} → Actualizar un nombre de lengua originaria.
+   DELETE  /nombres_lenguas_originarias/{nombre_id} → Eliminar un nombre de lengua originaria.
+
+7. SABERES TRADICIONALES DEL MAÍZ
+   GET     /saber_maiz                              → Listar saberes tradicionales.
+   GET     /saber_maiz/{saber_id}                   → Consultar un saber tradicional.
+   POST    /saber_maiz                              → Registrar un saber tradicional.
+   PUT     /saber_maiz/{saber_id}                   → Actualizar un saber tradicional.
+   DELETE  /saber_maiz/{saber_id}                  → Eliminar un saber tradicional.
+
+==================== RESUMEN ====================
+
+Total de catálogos: 6
+Total de registros culturales: 7
+Total de endpoints declarados: 59
+
+Operaciones disponibles:
+- GET     → Listar y consultar registros.
+- POST    → Crear registros.
+- PUT     → Actualizar registros.
+- DELETE  → Eliminar registros.
+
+Tecnologías:
+- FastAPI.
+- SQLAlchemy.
+- PostgreSQL.
+"""
 from fastapi import APIRouter, Depends, HTTPException
 
 from sqlalchemy.orm import Session
@@ -35,7 +151,7 @@ def obtener_tipo_ritual_agricola(ritual_id: int, db: Session = Depends(get_db)):
     return ritual
 
 @router.post("/tipo_ritual_agricola", response_model=schemes.TipoRitualAgricola)
-def crear_tipo_ritual_agricola(ritual: schemes.TipoRitualAgricolaCreate, db: Session = Depends(get_db)):
+def crear_tipo_ri1tual_agricola(ritual: schemes.TipoRitualAgricolaCreate, db: Session = Depends(get_db)):
     db_ritual = TipoRitualAgricola(**ritual.dict())
     db.add(db_ritual)
     db.commit()

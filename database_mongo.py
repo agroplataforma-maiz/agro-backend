@@ -1,3 +1,116 @@
+"""
+Conexión MongoDB: Base de Datos Agroplataforma
+
+Descripción:
+Configura la conexión con MongoDB para la base de datos NoSQL
+de la Agroplataforma. Define el cliente de conexión, selecciona
+la base de datos y establece las referencias a las colecciones
+utilizadas para almacenar información multimedia, fenotípica,
+agronómica, ambiental, geoespacial y de trazabilidad.
+
+También incluye una función para verificar la disponibilidad
+de la conexión con el servidor MongoDB.
+
+==================== CONFIGURACIÓN ====================
+
+1. VARIABLES DE ENTORNO
+
+- MONGO_URI:
+  Define la dirección de conexión al servidor MongoDB.
+  Valor predeterminado: mongodb://agro-mongodb:27017
+
+- MONGO_DB:
+  Define el nombre de la base de datos utilizada.
+  Valor predeterminado: agroplataforma_nosql
+
+2. CLIENTE MONGODB
+
+- mongo_client:
+  Instancia de MongoClient utilizada para establecer la conexión
+  con el servidor MongoDB.
+
+- serverSelectionTimeoutMS:
+  Establece un tiempo máximo de espera de 5000 milisegundos
+  para seleccionar un servidor disponible.
+
+- mongo_db:
+  Referencia a la base de datos seleccionada mediante
+  la configuración MONGO_DB.
+
+==================== COLECCIONES ====================
+
+1. MULTIMEDIA Y TRAZABILIDAD
+   - multimedia_collection
+     Colección: trazabilidad_multimedia
+
+   - medios_parcela_collection
+     Colección: medios_parcela
+
+   - medios_culturales_collection
+     Colección: medios_culturales
+
+2. INFORMACIÓN FENOTÍPICA
+   - evidencias_fenotipicas_collection
+     Colección: evidencias_fenotipicas
+
+   - caracterizacion_maiz_collection
+     Colección: caracterizaciones_maiz
+
+   - multimedia_fenotipica_collection
+     Colección: multimedia_fenotipica
+
+   - observaciones_fenologicas_collection
+     Colección: observaciones_fenologicas
+
+   - multimedia_observaciones_fenologicas_collection
+     Colección: multimedia_observaciones_fenologicas
+
+3. GERMOPLASMA
+   - germoplasma_imagenes_collection
+     Colección: germoplasma_imagenes
+
+4. INFORMACIÓN AGRONÓMICA
+   - informacion_agronomica_collection
+     Colección: informacion_agronomica
+
+5. INFORMACIÓN AMBIENTAL
+   - informacion_ambiental_collection
+     Colección: informacion_ambiental
+
+6. INFORMACIÓN GEOESPACIAL
+   - informacion_geoespacial_collection
+     Colección: informacion_geoespacial
+
+7. HISTORIAL TEMPORAL
+   - historial_temporal_collection
+     Colección: historial_temporal
+
+8. CONTADORES
+   - contadores_collection
+     Colección: contadores
+
+==================== FUNCIONALIDAD ====================
+
+- Conexión con MongoDB:
+  Inicializa el cliente de MongoDB utilizando la dirección
+  configurada mediante la variable de entorno MONGO_URI.
+
+- Selección de base de datos:
+  Obtiene la referencia a la base de datos agroplataforma_nosql
+  o al nombre configurado mediante MONGO_DB.
+
+- Acceso a colecciones:
+  Define referencias reutilizables para las colecciones utilizadas
+  por los diferentes módulos de la Agroplataforma.
+
+- Verificación de conexión:
+  La función verificar_mongo() ejecuta el comando ping
+  sobre el servidor MongoDB.
+
+  Si la operación se realiza correctamente, retorna True.
+  Si ocurre un error de conexión, la excepción se propaga
+  al código que invoque la función.
+"""
 import os
 
 from pymongo import MongoClient

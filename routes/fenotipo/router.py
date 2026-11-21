@@ -1,3 +1,100 @@
+"""
+Router: Información fenotípica, agronómica, ambiental y geoespacial
+Descripción: Gestiona muestras nutrimentales, caracterizaciones morfológicas
+              del maíz, información agronómica y ambiental, levantamientos
+              geoespaciales, historial temporal de parcelas, observaciones
+              fenológicas y sus archivos multimedia.
+              Utiliza PostgreSQL y MongoDB, además de almacenamiento externo
+              para los archivos multimedia.
+
+==================== MUESTRAS NUTRIMENTALES ====================
+
+1. MUESTRAS NUTRIMENTALES
+   POST    /muestras-nutrimentales  → Registra una muestra nutrimental y sus submuestras.
+   GET     /muestras-nutrimentales  → Lista las muestras nutrimentales con sus submuestras.
+
+==================== CARACTERIZACIÓN DEL MAÍZ ====================
+
+2. CARACTERIZACIÓN MORFOLÓGICA
+   POST    /caracterizaciones  → Registra una caracterización morfológica del maíz.
+   GET     /caracterizaciones  → Lista caracterizaciones con filtros por parcela y germoplasma.
+   GET     /caracterizaciones/{mongo_id}  → Consulta una caracterización.
+   PATCH   /caracterizaciones/{mongo_id}  → Actualiza una caracterización.
+   DELETE  /caracterizaciones/{mongo_id}  → Elimina una caracterización.
+
+==================== INFORMACIÓN AGRONÓMICA ====================
+
+3. ETAPAS FENOLÓGICAS
+   GET     /etapas-fenologicas → Lista las etapas fenológicas disponibles.
+
+4. INFORMACIÓN AGRONÓMICA
+   POST    /informacion-agronomica             → Registra información agronómica.
+   GET     /informacion-agronomica             → Lista registros con filtrospor parcela, variable y ciclo.
+   GET     /informacion-agronomica/{mongo_id}  → Consulta un registro agronómico.
+   PATCH   /informacion-agronomica/{mongo_id}  → Actualiza un registro agronómico.
+   DELETE  /informacion-agronomica/{mongo_id}  → Elimina un registro agronómico.
+
+==================== INFORMACIÓN AMBIENTAL ====================
+
+5. INFORMACIÓN AMBIENTAL
+   POST    /informacion-ambiental              → Registra información ambiental de una parcela.
+   GET     /informacion-ambiental              → Lista registros con filtros por parcela, fecha y fuente.
+   GET     /informacion-ambiental/{mongo_id}   → Consulta un registro ambiental.
+   PATCH   /informacion-ambiental/{mongo_id}   → Actualiza un registro ambiental.
+   DELETE  /informacion-ambiental/{mongo_id}   → Elimina un registro ambiental.
+
+==================== INFORMACIÓN GEOESPACIAL ====================
+
+6. INFORMACIÓN GEOESPACIAL Y FOTOGRAMÉTRICA
+   POST    /informacion-geoespacial            → Registra un levantamiento geoespacial de una parcela.
+   GET     /informacion-geoespacial            → Lista levantamientos con filtros por parcela y fecha.
+   GET     /informacion-geoespacial/{mongo_id} → Consulta un levantamiento.
+   PATCH   /informacion-geoespacial/{mongo_id} → Actualiza un levantamiento.
+   DELETE  /informacion-geoespacial/{mongo_id} → Elimina un levantamiento.
+
+==================== HISTORIAL TEMPORAL ====================
+
+7. HISTORIAL TEMPORAL DE PARCELAS
+   POST    /historial-temporal                 → Registra un evento en el historial temporal de una parcela.
+   GET     /historial-temporal                 → Lista eventos con filtros por parcela, fechas, tipo de evento y módulo de origen.
+   GET     /historial-temporal/{mongo_id}      → Consulta un evento del historial.
+   PATCH   /historial-temporal/{mongo_id}      → Actualiza un evento del historial.
+   DELETE  /historial-temporal/{mongo_id}      → Elimina un evento del historial.
+
+==================== OBSERVACIONES FENOLÓGICAS ====================
+
+8. OBSERVACIONES FENOLÓGICAS
+   POST    /observaciones-fenologicas               → Registra una observación fenológica.
+   GET     /observaciones-fenologicas               → Lista observaciones con filtros por parcela, germoplasma y etapa.
+   GET     /observaciones-fenologicas/con-imagenes  → Lista observaciones incluyendo sus imágenes relacionadas.
+   GET     /observaciones-fenologicas/{mongo_id}    → Consulta una observación fenológica.
+   PATCH   /observaciones-fenologicas/{mongo_id}    → Actualiza una observación fenológica.
+   DELETE  /observaciones-fenologicas/{mongo_id}    → Desactiva una observación fenológica.
+
+==================== MULTIMEDIA FENOLÓGICA ====================
+
+9. MULTIMEDIA DE OBSERVACIONES
+   POST    /observaciones-fenologicas/{mongo_id}/multimedia  → Sube imágenes, videos, audios o documentos asociados a una observación fenológica.
+   GET     /observaciones-fenologicas/{mongo_id}/multimedia  → Lista los archivos multimedia de una observación.
+   GET     /observaciones-fenologicas/{mongo_id}/multimedia/{media_id}  → Consulta un archivo multimedia.
+   DELETE  /observaciones-fenologicas/{mongo_id}/multimedia/{media_id}  → Elimina un archivo multimedia de la observación.
+
+==================== ALMACENAMIENTO ====================
+
+- PostgreSQL: Muestras nutrimentales, submuestras y etapas fenológicas.
+- MongoDB: Caracterizaciones, información agronómica, ambiental,
+           geoespacial, historial temporal, observaciones fenológicas
+           y metadatos multimedia.
+- Almacenamiento externo: Archivos multimedia mediante servicios S3.
+
+==================== RESUMEN ====================
+
+Total de declaraciones de endpoints: 39
+Rutas únicas: 38
+Módulos funcionales: 9
+Métodos HTTP: GET, POST, PATCH y DELETE
+
+"""
 from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, Form
 
 from datetime import datetime, timezone, date

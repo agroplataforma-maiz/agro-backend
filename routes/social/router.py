@@ -1,3 +1,63 @@
+"""
+Agroplataforma · Módulo de catálogos agro, germoplasma y actividades de campo
+=============================================================================
+
+Endpoints:
+
+  CATÁLOGOS AGRO
+  --------------
+  GET  /raza_maiz                         → Listar razas de maíz
+  GET  /raza_maiz/{raza_id}               → Consultar una raza de maíz
+
+  GET  /color_grano                       → Listar colores de grano
+  GET  /color_grano/{color_id}            → Consultar un color de grano
+
+  GET  /estado_conservacion               → Listar estados de conservación
+  GET  /estado_conservacion/{estado_id}   → Consultar un estado de conservación
+
+  GET  /uso_maiz                          → Listar usos del maíz
+  GET  /uso_maiz/{uso_id}                 → Consultar un uso del maíz
+
+  GET  /tipo_practica                     → Listar tipos de práctica
+
+  GET  /practica_agricola                 → Listar prácticas agrícolas
+
+  GET  /sistema_manejo                    → Listar sistemas de manejo
+
+  GET  /sistema_cultivo                   → Listar sistemas de cultivo
+
+  GET  /metodo_almacenamiento             → Listar métodos de almacenamiento
+
+
+  GERMOPLASMA
+  -----------
+  POST   /germoplasma                     → Registrar germoplasma
+  GET    /germoplasma                     → Listar registros de germoplasma
+  GET    /germoplasma/{germoplasma_id}    → Consultar un registro de germoplasma
+  PATCH  /germoplasma/{germoplasma_id}    → Actualizar germoplasma
+  DELETE /germoplasma/{germoplasma_id}    → Eliminar germoplasma
+
+
+  SIEMBRA
+  -------
+  POST   /siembra                         → Registrar siembra
+  GET    /siembra                         → Listar siembras
+  GET    /siembra/{siembra_id}            → Consultar una siembra y calcular su edad
+  PUT    /siembra/{siembra_id}            → Actualizar siembra
+  DELETE /siembra/{siembra_id}            → Eliminar siembra
+
+
+  ACTIVIDADES DE CAMPO
+  --------------------
+  POST   /visitas-campo/{visita_id}/actividades   → Registrar actividad de campo en una visita
+  GET    /visitas-campo/{visita_id}/actividades   → Listar actividades de una visita
+  GET    /actividad-campo/{actividad_id}   → Consultar una actividad de campo
+  PUT    /actividad-campo/{actividad_id}   → Actualizar actividad de campo
+  DELETE /actividad-campo/{actividad_id}   → Eliminar actividad de campo
+
+
+Total: 28 endpoints activos.
+"""
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from sqlalchemy.orm import Session
@@ -133,6 +193,193 @@ def listar_tecnicos(
         }
         for tecnico, usuario in resultados
     ]
+
+# ACTUALIZAR TECNICO DE CAMPO
+
+@router.patch(
+    "/tecnicos/{tecnico_id}",
+    dependencies=[Depends(admin_o_investigador)],
+    tags=["Tecnico de campo"]
+)
+def actualizar_tecnico(
+    tecnico_id: UUID,
+    datos: dict,
+    db: Session = Depends(get_db)
+):
+    tecnico = (
+        db.query(TecnicoCampo)
+        .filter(TecnicoCampo.id == tecnico_id)
+        .first()
+    )
+
+    if not tecnico:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Técnico de campo no encontrado"
+        )
+
+    usuario = (
+        db.query(Usuario)
+        .filter(Usuario.id == tecnico.user_id)
+        .first()
+    )
+
+    if not usuario:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Usuario del técnico no encontrado"
+        )
+
+    campos_usuario = {
+        "username",
+        "email",
+        "nombre_completo"
+    }
+
+    campos_tecnico = {
+        "institucion",
+        "especialidad",
+        "notas"
+    }
+
+    cambios_usuario = {
+        campo: valor
+        for campo, valor in datos.items()
+        if campo in campos_usuario
+    }
+
+    cambios_tecnico = {
+        campo: valor
+        for campo, valor in datos.items()
+        if campo in campos_tecnico
+    }
+
+    if not cambios_usuario and not cambios_tecnico:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se proporcionaron campos válidos para actualizar"
+        )
+
+    # Verificar username y email duplicados
+    if "username" in cambios_usuario:
+        existente = db.query(Usuario).filter(
+            Usuario.username == cambios_usuario["username"],
+            Usuario.id != usuario.id
+        ).first()
+
+        if existente:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="El username ya está registrado"
+            )
+
+    if "email" in cambios_usuario:
+        existente = db.query(Usuario).filter(
+            Usuario.email == cambios_usuario["email"],
+            Usuario.id != usuario.id
+        ).first()
+
+        if existente:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="El email ya está registrado"
+            )
+
+    try:
+        for campo, valor in cambios_usuario.items():
+            setattr(usuario, campo, valor)
+
+        for campo, valor in cambios_tecnico.items():
+            setattr(tecnico, campo, valor)
+
+        db.commit()
+
+        db.refresh(usuario)
+        db.refresh(tecnico)
+
+    except IntegrityError:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No fue posible actualizar el técnico"
+        )
+
+    return {
+        "mensaje": "Técnico actualizado correctamente",
+        "id": tecnico.id,
+        "user_id": usuario.id,
+        "username": usuario.username,
+        "email": usuario.email,
+        "nombre_completo": usuario.nombre_completo,
+        "activo": usuario.activo,
+        "institucion": tecnico.institucion,
+        "especialidad": tecnico.especialidad,
+        "notas": tecnico.notas
+    }
+
+# DESACTIVAR TECNICO DE CAMPO
+
+@router.patch(
+    "/tecnicos/{tecnico_id}/desactivar",
+    dependencies=[Depends(solo_admin)],
+    tags=["Tecnico de campo"]
+)
+def desactivar_tecnico(
+    tecnico_id: UUID,
+    db: Session = Depends(get_db)
+):
+    tecnico = (
+        db.query(TecnicoCampo)
+        .filter(TecnicoCampo.id == tecnico_id)
+        .first()
+    )
+
+    if not tecnico:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Técnico de campo no encontrado"
+        )
+
+    usuario = (
+        db.query(Usuario)
+        .filter(Usuario.id == tecnico.user_id)
+        .first()
+    )
+
+    if not usuario:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Usuario del técnico no encontrado"
+        )
+
+    if not usuario.activo:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El técnico ya se encuentra desactivado"
+        )
+
+    try:
+        usuario.activo = False
+
+        db.commit()
+        db.refresh(usuario)
+
+    except Exception:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No fue posible desactivar el técnico"
+        )
+
+    return {
+        "ok": True,
+        "mensaje": "Técnico desactivado correctamente",
+        "tecnico_id": str(tecnico.id),
+        "user_id": str(usuario.id),
+        "activo": usuario.activo
+    }
 
 # AGREGAR TECNICO DE CAMPO A USUARIO EXISTENTE
 
@@ -527,7 +774,200 @@ def eliminar_investigador(
         )
 
     return None
-    
+
+# ACTUALIZAR INVESTIGADOR
+
+@router.patch(
+    "/investigadores/{investigador_id}",
+    dependencies=[Depends(solo_admin)],
+    tags=["Investigador"]
+)
+def actualizar_investigador(
+    investigador_id: UUID,
+    datos: dict,
+    db: Session = Depends(get_db)
+):
+    investigador = (
+        db.query(Investigador)
+        .filter(Investigador.id == investigador_id)
+        .first()
+    )
+
+    if not investigador:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Investigador no encontrado"
+        )
+
+    usuario = (
+        db.query(Usuario)
+        .filter(Usuario.id == investigador.user_id)
+        .first()
+    )
+
+    if not usuario:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Usuario del investigador no encontrado"
+        )
+
+    # Campos que pertenecen a sistema.usuario
+    campos_usuario = {
+        "username",
+        "email",
+        "nombre_completo"
+    }
+
+    # Campos que pertenecen a social.investigador
+    campos_investigador = {
+        "institucion",
+        "especialidad",
+        "orcid",
+        "pais",
+        "notas"
+    }
+
+    cambios_usuario = {
+        campo: valor
+        for campo, valor in datos.items()
+        if campo in campos_usuario
+    }
+
+    cambios_investigador = {
+        campo: valor
+        for campo, valor in datos.items()
+        if campo in campos_investigador
+    }
+
+    if not cambios_usuario and not cambios_investigador:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se proporcionaron campos válidos para actualizar"
+        )
+
+    # Verificar username duplicado
+    if "username" in cambios_usuario:
+        existente = db.query(Usuario).filter(
+            Usuario.username == cambios_usuario["username"],
+            Usuario.id != usuario.id
+        ).first()
+
+        if existente:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="El username ya está registrado"
+            )
+
+    # Verificar email duplicado
+    if "email" in cambios_usuario:
+        existente = db.query(Usuario).filter(
+            Usuario.email == cambios_usuario["email"],
+            Usuario.id != usuario.id
+        ).first()
+
+        if existente:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="El email ya está registrado"
+            )
+
+    try:
+        for campo, valor in cambios_usuario.items():
+            setattr(usuario, campo, valor)
+
+        for campo, valor in cambios_investigador.items():
+            setattr(investigador, campo, valor)
+
+        db.commit()
+
+        db.refresh(usuario)
+        db.refresh(investigador)
+
+    except IntegrityError:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No fue posible actualizar el investigador"
+        )
+
+    return {
+        "mensaje": "Investigador actualizado correctamente",
+        "id": investigador.id,
+        "user_id": usuario.id,
+        "username": usuario.username,
+        "email": usuario.email,
+        "nombre_completo": usuario.nombre_completo,
+        "activo": usuario.activo,
+        "institucion": investigador.institucion,
+        "especialidad": investigador.especialidad,
+        "orcid": investigador.orcid,
+        "pais": investigador.pais,
+        "notas": investigador.notas
+    }    
+# DESACTIVAR INVESTIGADOR
+
+@router.patch(
+    "/investigadores/{investigador_id}/desactivar",
+    dependencies=[Depends(solo_admin)],
+    tags=["Investigador"]
+)
+def desactivar_investigador(
+    investigador_id: UUID,
+    db: Session = Depends(get_db)
+):
+    investigador = (
+        db.query(Investigador)
+        .filter(Investigador.id == investigador_id)
+        .first()
+    )
+
+    if not investigador:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Investigador no encontrado"
+        )
+
+    usuario = (
+        db.query(Usuario)
+        .filter(Usuario.id == investigador.user_id)
+        .first()
+    )
+
+    if not usuario:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Usuario del investigador no encontrado"
+        )
+
+    if not usuario.activo:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El investigador ya se encuentra desactivado"
+        )
+
+    try:
+        usuario.activo = False
+
+        db.commit()
+        db.refresh(usuario)
+
+    except Exception:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No fue posible desactivar el investigador"
+        )
+
+    return {
+        "ok": True,
+        "mensaje": "Investigador desactivado correctamente",
+        "investigador_id": str(investigador.id),
+        "user_id": str(usuario.id),
+        "activo": usuario.activo
+    }
+
 
 # # =================== CATALOGO: TIPO PRODUCTOR ===================
 # @router.get("/tipo_productor")
@@ -1114,6 +1554,43 @@ def actualizar_consentimiento(
 
     return consentimiento
 
+# ELIMINAR CONSENTIMIENTO
+@router.delete(
+    "/consentimiento/{consentimiento_id}",
+    status_code=status.HTTP_200_OK,
+    tags=["Consentimiento"],
+    dependencies=[Depends(admin_o_investigador)]
+)
+def eliminar_consentimiento(
+    consentimiento_id: int,
+    db: Session = Depends(get_db)
+):
+    consentimiento = db.query(Consentimiento).filter(
+        Consentimiento.id == consentimiento_id
+    ).first()
+
+    if not consentimiento:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Consentimiento no encontrado"
+        )
+
+    try:
+        db.delete(consentimiento)
+        db.commit()
+
+        return {
+            "ok": True,
+            "mensaje": "Consentimiento eliminado correctamente",
+            "consentimiento_id": consentimiento_id
+        }
+
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se puede eliminar el consentimiento porque tiene registros relacionados"
+        )
 # # PerfilSocioeconomico endpoints
 # @router.get("/socioeconomico", response_model=list[schemes.PerfilSocioeconomicoOut])
 # def listar_perfiles_socioeconomicos(productor_id: int = Query(None), db: Session = Depends(get_db)):

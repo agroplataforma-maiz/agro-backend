@@ -1,3 +1,39 @@
+"""
+Módulo: Modelos principales (Core)
+Descripción:
+    Define los modelos SQLAlchemy para gestionar las entidades principales
+    de la Agroplataforma.
+
+==================== MODELOS ====================
+
+1. Parcela
+   Tabla: core.parcela
+   → Registra parcelas agrícolas y sus polígonos geográficos.
+
+2. Ubicacion
+   Tabla: core.ubicacion
+   → Almacena coordenadas y datos geoespaciales.
+
+3. Productor
+   Tabla: core.productor
+   → Registra información de los productores.
+
+4. Comunidad
+   Tabla: core.comunidad
+   → Almacena información de comunidades y su contexto territorial y cultural.
+
+5. Organizacion
+   Tabla: core.organizacion
+   → Gestiona las organizaciones registradas.
+
+6. OrganizacionMiembro
+   Tabla: core.organizacion_miembro
+   → Relaciona usuarios con organizaciones.
+
+7. Siembra
+   Tabla: core.siembra
+   → Registra las siembras, fechas y datos de producción.
+"""
 from sqlalchemy import Boolean, Column, Integer, String, Text, DECIMAL, DateTime, ForeignKey, text, Numeric, Date, SmallInteger, TIMESTAMP
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from geoalchemy2 import Geometry

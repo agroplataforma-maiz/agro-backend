@@ -1,3 +1,27 @@
+"""
+Módulo: Modelos ambientales
+Descripción:
+    Define los modelos SQLAlchemy de los catálogos ambientales
+    de la Agroplataforma.
+
+==================== MODELOS ====================
+
+1. ClaseUsoSuelo
+   Tabla: catalogo.clase_uso_suelo
+   → Clasifica los usos del suelo.
+
+2. VariableAmbiental
+   Tabla: catalogo.variable_ambiental
+   → Define variables ambientales y sus rangos de valores.
+
+3. TipoEventoClimatico
+   Tabla: catalogo.tipo_evento_climatico
+   → Clasifica eventos climáticos y su severidad.
+
+4. TipoAmenaza
+   Tabla: catalogo.tipo_amenaza
+   → Registra los tipos de amenazas ambientales.
+"""
 from sqlalchemy import Column, Integer, String, Boolean, Text, SmallInteger, DECIMAL, TIMESTAMP
 from database import Base
 

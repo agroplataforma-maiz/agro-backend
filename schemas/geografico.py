@@ -1,3 +1,43 @@
+"""
+Esquemas Pydantic: Eje Geográfico
+
+Descripción:
+Define los esquemas de validación, creación y respuesta para el registro
+del historial de parcelas y las actividades realizadas durante las visitas
+de campo. Permite documentar antecedentes agrícolas, prácticas utilizadas
+y observaciones relacionadas con el manejo de las parcelas.
+
+==================== MÓDULO HISTORIAL DE PARCELA ====================
+
+1. HISTORIAL DE PARCELA
+   - HistorialParcelaBase
+   - HistorialParcelaCreate
+   - HistorialParcelaRespuesta
+
+==================== MÓDULO ACTIVIDAD DE CAMPO ====================
+
+2. ACTIVIDAD DE CAMPO
+   - ActividadCampoBase
+   - ActividadCampoCreate
+   - ActividadCampoRespuesta
+
+==================== FUNCIONALIDAD ====================
+
+- Historial agrícola: permite registrar los años de cultivo, antecedentes
+  de cultivos anteriores y continuidad del cultivo de maíz nativo.
+- Uso de fertilizantes: contempla si se han utilizado fertilizantes y
+  permite registrar detalles sobre su aplicación histórica.
+- Trazabilidad: permite identificar al usuario que registra la información
+  y asociar una fuente de información.
+- Actividades de campo: permite registrar prácticas agrícolas realizadas
+  durante una visita de campo.
+- Registro de actividades: contempla fecha, descripción, observaciones
+  y responsable del registro.
+- Identificadores: utiliza UUID para relacionar parcelas y usuarios,
+  e identificadores enteros para visitas, prácticas y registros.
+- Compatibilidad ORM: utiliza from_attributes = True en los esquemas de
+  respuesta para permitir la conversión de objetos ORM a modelos Pydantic.
+"""
 from pydantic import BaseModel
 from typing import Optional
 from datetime import date, datetime

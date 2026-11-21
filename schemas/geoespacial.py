@@ -1,3 +1,72 @@
+"""
+Esquemas Pydantic: Eje Territorial y Geográfico
+
+Descripción:
+Define los esquemas de validación, creación y respuesta para la gestión
+de información territorial y geográfica de la Agroplataforma. Incluye
+entidades administrativas como estados, municipios, comunidades,
+localidades y colonias, así como el registro de parcelas y ubicaciones
+geográficas.
+
+==================== MÓDULO TERRITORIAL ====================
+
+1. ESTADO
+   - EstadoBase
+   - EstadoCreate
+   - Estado
+
+2. MUNICIPIO
+   - MunicipioBase
+   - MunicipioCreate
+   - Municipio
+
+3. COMUNIDAD
+   - ComunidadBase
+   - ComunidadCreate
+   - Comunidad
+
+4. LOCALIDAD
+   - LocalidadBase
+   - LocalidadCreate
+   - Localidad
+
+5. COLONIA
+   - ColoniaBase
+   - ColoniaCreate
+   - Colonia
+
+==================== MÓDULO GEOGRÁFICO ====================
+
+6. PARCELA
+   - ParcelaBase
+   - ParcelaCreate
+   - ParcelaRespuesta
+
+7. UBICACIÓN
+   - UbicacionCreate
+   - UbicacionRespuesta
+
+==================== FUNCIONALIDAD ====================
+
+- Información territorial: permite registrar estados, municipios,
+  comunidades, localidades y colonias.
+- Claves geográficas: contempla claves INEGI para identificar estados,
+  municipios y localidades.
+- Relaciones territoriales: permite vincular municipios con estados,
+  localidades con municipios y comunidades, y colonias con localidades.
+- Información demográfica: contempla población total, número de viviendas,
+  número de localidades y grado de marginación.
+- Datos geográficos: permite registrar coordenadas de latitud, longitud
+  y altitud.
+- Parcelas: permite registrar superficie, sistema de manejo, tenencia,
+  topografía, productor y polígono geográfico.
+- Ubicaciones: permite registrar coordenadas, precisión GPS, sistema de
+  referencia, fuente de captura y etiquetas.
+- Identificadores: utiliza identificadores UUID para parcelas y ubicaciones,
+  e identificadores enteros para los catálogos territoriales.
+- Compatibilidad ORM: utiliza from_attributes = True en los esquemas de
+  respuesta para permitir la conversión de objetos ORM a modelos Pydantic.
+"""
 from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime

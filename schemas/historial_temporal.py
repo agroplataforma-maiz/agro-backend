@@ -1,3 +1,68 @@
+"""
+Esquemas Pydantic: Historial Temporal
+
+Descripción:
+Define los esquemas de validación, creación, actualización y respuesta
+para el registro de eventos relacionados con el historial temporal de las
+parcelas. Permite documentar actividades agrícolas, eventos climáticos,
+observaciones, monitoreos, vuelos de dron, muestreos y cosechas, identificando
+el módulo de origen y almacenando evidencias e información adicional.
+
+==================== ENUMERACIONES ====================
+
+1. TIPO DE EVENTO
+   - TipoEvento
+     * SIEMBRA
+     * FERTILIZACION
+     * LLUVIA
+     * SEQUIA
+     * PLAGA
+     * ENFERMEDAD
+     * VISITA
+     * MONITOREO
+     * VUELO_DRON
+     * MUESTREO
+     * COSECHA
+
+2. MÓDULO DE ORIGEN
+   - ModuloOrigen
+     * AGRONOMICO
+     * AMBIENTAL
+     * GEOESPACIAL
+     * FENOTIPO
+     * MANUAL
+
+==================== MODELOS ====================
+
+1. HISTORIAL TEMPORAL - CREACIÓN
+   - HistorialTemporalCreate
+
+2. HISTORIAL TEMPORAL - ACTUALIZACIÓN
+   - HistorialTemporalUpdate
+
+3. HISTORIAL TEMPORAL - RESPUESTA
+   - HistorialTemporalRespuesta
+
+==================== FUNCIONALIDAD ====================
+
+- Registro de eventos: permite asociar eventos a una parcela mediante su UUID.
+- Clasificación: identifica el tipo de evento y el módulo que lo origina.
+- Información temporal: registra la fecha en que ocurrió el evento.
+- Ubicación y descripción: permite documentar el lugar y los detalles
+  de cada evento.
+- Evidencias: permite adjuntar una lista de evidencias en formato de
+  diccionarios.
+- Datos adicionales: permite almacenar información flexible mediante
+  estructuras de tipo diccionario.
+- Validación de creación: exige una descripción no vacía y valida que
+  la ubicación, cuando se proporciona, no esté vacía.
+- Actualización parcial: permite modificar campos específicos sin exigir
+  el envío de toda la información.
+- Validación de actualización: exige al menos un campo y evita valores
+  null en los campos que no admiten valores nulos.
+- Respuestas: contempla identificadores del evento, parcela, usuario
+  responsable, fechas, evidencias y datos adicionales.
+"""
 from datetime import date
 from enum import Enum
 from typing import Any

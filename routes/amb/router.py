@@ -1,3 +1,42 @@
+"""
+Router: Eje Ambiental
+Descripción: Gestión de catálogos ambientales de Agroplataforma.
+
+==================== CATÁLOGOS AMBIENTALES ====================
+
+1. TIPO DE EVENTO CLIMÁTICO
+   GET     /tipo_evento_climatico                  → Listar tipos de eventos climáticos.
+   GET     /tipo_evento_climatico/{tipo_id}        → Consultar un tipo de evento climático.
+   POST    /tipo_evento_climatico                  → Registrar un tipo de evento climático.
+   PUT     /tipo_evento_climatico/{tipo_id}        → Actualizar un tipo de evento climático.
+   DELETE  /tipo_evento_climatico/{tipo_id}        → Eliminar un tipo de evento climático.
+
+2. VARIABLE AMBIENTAL
+   GET     /variable_ambiental                     → Listar variables ambientales.
+   GET     /variable_ambiental/{variable_id}       → Consultar una variable ambiental.
+   POST    /variable_ambiental                     → Registrar una variable ambiental.
+   PUT     /variable_ambiental/{variable_id}       → Actualizar una variable ambiental.
+   DELETE  /variable_ambiental/{variable_id}       → Eliminar una variable ambiental.
+
+3. TIPO DE AMENAZA
+   GET     /tipo_amenaza                           → Listar tipos de amenazas.
+   GET     /tipo_amenaza/{amenaza_id}              → Consultar un tipo de amenaza.
+   POST    /tipo_amenaza                           → Registrar un tipo de amenaza.
+   PUT     /tipo_amenaza/{amenaza_id}              → Actualizar un tipo de amenaza.
+   DELETE  /tipo_amenaza/{amenaza_id}              → Eliminar un tipo de amenaza.
+
+4. CLASE DE USO DE SUELO
+   GET     /clase_uso_suelo                        → Listar clases de uso de suelo.
+   GET     /clase_uso_suelo/{clase_id}             → Consultar una clase de uso de suelo.
+   POST    /clase_uso_suelo                        → Registrar una clase de uso de suelo.
+   PUT     /clase_uso_suelo/{clase_id}             → Actualizar una clase de uso de suelo.
+   DELETE  /clase_uso_suelo/{clase_id}             → Eliminar una clase de uso de suelo.
+
+==================== RESUMEN ====================
+
+Total de catálogos: 4
+Total de endpoints: 20
+"""
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from sqlalchemy.orm import Session
