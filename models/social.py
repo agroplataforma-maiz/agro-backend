@@ -39,17 +39,17 @@ from sqlalchemy import DECIMAL, Boolean, CheckConstraint, Column, Date, DateTime
 from database import Base
 from sqlalchemy.dialects.postgresql import UUID
 
-metadata = Base.metadata
+# metadata = Base.metadata
 
-# Tabla de asociación explícita para GastronomiaTradicional <-> Productor
-gastronomia_productor = Table(
-    'gastronomia_productor',
-    metadata,
-    Column('gastronomia_id', Integer, ForeignKey('cultural.gastronomia_tradicional.id'), primary_key=True),
-    Column('productor_id', UUID(as_uuid=True), ForeignKey('core.productor.id'), primary_key=True),
-    Column('es_preparador', Boolean, default=False),
-    schema='cultural'
-)
+# # Tabla de asociación explícita para GastronomiaTradicional <-> Productor
+# gastronomia_productor = Table(
+#     'gastronomia_productor',
+#     metadata,
+#     Column('gastronomia_id', Integer, ForeignKey('cultural.gastronomia_tradicional.id'), primary_key=True),
+#     Column('productor_id', UUID(as_uuid=True), ForeignKey('core.productor.id'), primary_key=True),
+#     Column('es_preparador', Boolean, default=False),
+#     schema='cultural'
+# )
 
 
 class TipoProductor(Base):
@@ -303,4 +303,33 @@ class Investigador(Base):
     notas = Column(Text)
     creado_en = Column(DateTime(timezone=True), server_default=text("now()"))
     actualizado_en = Column(
-    DateTime(timezone=True), server_default=text("now()"))        
+    DateTime(timezone=True), server_default=text("now()"))
+
+class Informante(Base):
+    __tablename__ = "informante"
+    __table_args__ = {"schema": "social"}
+
+    id = Column(Integer, primary_key=True, autoincrement=True, server_default=text("nextval('social.informante_id_seq'::regclass)"))
+    uuid = Column(UUID(as_uuid=True), unique=True, server_default=text("uuid_generate_v4()"))
+    clave_anonima = Column(String, nullable=False, unique=True)
+    comunidad_id = Column(UUID(as_uuid=True), ForeignKey("core.comunidad.id"))
+    productor_id = Column(UUID(as_uuid=True),ForeignKey("core.productor.id"))
+    consentimiento_id = Column(Integer, ForeignKey("social.consentimiento.id"))
+    edad = Column(SmallInteger)
+    genero = Column(String)
+    escolaridad = Column(String)
+    ocupacion_principal = Column(String)
+    lengua_materna = Column(String)
+    habla_espanol = Column(Boolean, default=True, server_default=text("true"))
+    anios_cultivando_maiz = Column("años_cultivando_maiz", Integer)
+    superficie_cultivo_ha = Column(DECIMAL)
+    es_custodio_semilla = Column(Boolean, default=False, server_default=text("false"))
+    es_lider_comunitario = Column(Boolean, default=False,  server_default=text("false"))
+    es_curandero_tradicional = Column(Boolean, default=False, server_default=text("false"))
+    es_agricultor_tradicional = Column(Boolean, default=True, server_default=text("true"))
+    fecha_registro = Column(DateTime(timezone=True), server_default=text("now()"))
+    creado_por = Column(UUID(as_uuid=True), ForeignKey("social.investigador.id"))
+    activo = Column(Boolean, default=True, server_default=text("true"))
+    notas = Column(Text)
+    creado_en = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    actualizado_en = Column(DateTime(timezone=True), nullable=False, server_default=text("now()"))

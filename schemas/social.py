@@ -240,10 +240,77 @@ No se definen enumeraciones en este archivo.
   como autorizaciones de consentimiento en False, notificaciones
   no leídas y estados de asignación activos.
 """
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, ConfigDict
 from typing import Optional
 from datetime import date, datetime
 from uuid import UUID
+from decimal import Decimal
+
+# INFORMANTE
+
+class InformanteBase(BaseModel):
+    comunidad_id: Optional[UUID] = None
+    productor_id: Optional[UUID] = None
+    consentimiento_id: Optional[int] = None
+
+    edad: Optional[int] = None
+    genero: Optional[str] = None
+    escolaridad: Optional[str] = None
+    ocupacion_principal: Optional[str] = None
+    lengua_materna: Optional[str] = None
+
+    habla_espanol: Optional[bool] = True
+
+    anios_cultivando_maiz: Optional[int] = None
+    superficie_cultivo_ha: Optional[Decimal] = None
+
+    es_custodio_semilla: Optional[bool] = False
+    es_lider_comunitario: Optional[bool] = False
+    es_curandero_tradicional: Optional[bool] = False
+    es_agricultor_tradicional: Optional[bool] = True
+
+    notas: Optional[str] = None
+
+
+class InformanteCreate(InformanteBase):
+    clave_anonima: str
+
+class InformanteUpdate(BaseModel):
+    clave_anonima: Optional[str] = None
+
+    comunidad_id: Optional[UUID] = None
+    productor_id: Optional[UUID] = None
+    consentimiento_id: Optional[int] = None
+
+    edad: Optional[int] = None
+    genero: Optional[str] = None
+    escolaridad: Optional[str] = None
+    ocupacion_principal: Optional[str] = None
+    lengua_materna: Optional[str] = None
+
+    habla_espanol: Optional[bool] = None
+
+    anios_cultivando_maiz: Optional[int] = None
+    superficie_cultivo_ha: Optional[Decimal] = None
+
+    es_custodio_semilla: Optional[bool] = None
+    es_lider_comunitario: Optional[bool] = None
+    es_curandero_tradicional: Optional[bool] = None
+    es_agricultor_tradicional: Optional[bool] = None
+
+    notas: Optional[str] = None
+
+
+class InformanteOut(InformanteBase):
+    id: int
+    uuid: Optional[UUID] = None
+    clave_anonima: str
+
+    fecha_registro: Optional[datetime] = None
+    creado_en: datetime
+    actualizado_en: datetime
+
+    model_config = ConfigDict(from_attributes=True)
 
 # =================== SOCIOCULTURAL ===================
 class TipoProductorBase(BaseModel):
@@ -322,16 +389,18 @@ class ProductorOut(ProductorBase):
         from_attributes = True
 
 
-# --- CONSENTIMIENTO ---
+# =================== CONSENTIMIENTO ===================
+
 class ConsentimientoBase(BaseModel):
     productor_id: UUID
     fecha: Optional[date] = None
     tipo: Optional[str] = None
-    autoriza_foto: Optional[bool] = False
-    autoriza_datos: Optional[bool] = False
-    autoriza_publicacion: Optional[bool] = False
+
+    autoriza_foto: bool = False
+    autoriza_datos: bool = False
+    autoriza_publicacion: bool = False
+
     observaciones: Optional[str] = None
-    registrado_por: Optional[UUID] = None
 
 
 class ConsentimientoCreate(ConsentimientoBase):
@@ -341,20 +410,21 @@ class ConsentimientoCreate(ConsentimientoBase):
 class ConsentimientoUpdate(BaseModel):
     fecha: Optional[date] = None
     tipo: Optional[str] = None
+
     autoriza_foto: Optional[bool] = None
     autoriza_datos: Optional[bool] = None
     autoriza_publicacion: Optional[bool] = None
+
     observaciones: Optional[str] = None
-    registrado_por: Optional[UUID] = None
 
 
 class ConsentimientoOut(ConsentimientoBase):
     id: int
+    registrado_por: Optional[UUID] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # --- PERFIL SOCIOECONOMICO ---

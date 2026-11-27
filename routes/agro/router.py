@@ -625,10 +625,32 @@ def listar_metodos_almacenamiento(
 #     return {"ok": True}
 
 
-# ============================================================
-# GERMOPLASMA
-# ============================================================
+# CATÁLOGO DE CICLOS VEGETATIVOS
 
+@router.get(
+    "/germoplasma/ciclos-vegetativos",
+    tags=["Germoplasma"]
+)
+def listar_ciclos_vegetativos():
+
+    return [
+        {
+            "valor": "precoz",
+            "nombre": "Precoz",
+            "descripcion": "Variedades de ciclo vegetativo corto."
+        },
+        {
+            "valor": "intermedio",
+            "nombre": "Intermedio",
+            "descripcion": "Variedades de ciclo vegetativo medio."
+        },
+        {
+            "valor": "tardio",
+            "nombre": "Tardío",
+            "descripcion": "Variedades de ciclo vegetativo largo."
+        }
+    ]
+    
 @router.post(
     "/germoplasma",
     response_model=germplasma_schemes.GermoplasmaRespuesta,
@@ -765,7 +787,6 @@ def actualizar_germoplasma(
 
     cambios = datos.dict(exclude_unset=True)
 
-    # Verificar que no existan códigos o identificadores duplicados
     identificador = cambios.get("identificador")
     codigo_accesion = cambios.get("codigo_accesion")
 

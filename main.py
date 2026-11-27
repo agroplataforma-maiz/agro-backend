@@ -72,8 +72,8 @@ app.include_router(social_router, prefix="/social")
 
 #app.include_router(amb_router, prefix="/amb", tags=["Ambiental"])
 
-#app.include_router(cultural_router, prefix="/cultural", tags=["Cultural"])
-
+app.include_router(cultural_router, prefix="/cultural")
+#, tags=["Cultural"]
 app.include_router(agro_router, prefix="/agro")
 #, tags=["Agronómico"]
 

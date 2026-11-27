@@ -292,7 +292,156 @@ def listar_muestras_nutrimentales(
         })
 
     return resultados
-    
+
+@router.put(
+    "/muestras-nutrimentales/{muestra_id}",
+    response_model=schemes.MuestraNutrimentalResponse,
+    tags=["Muestra Nutrimental"]
+)
+def actualizar_muestra_nutrimental(
+    muestra_id: int,
+    muestra: schemes.MuestraNutrimentalCreate,
+    db: Session = Depends(get_db)
+):
+    db_muestra = (
+        db.query(MuestraNutrimental)
+        .filter(MuestraNutrimental.id == muestra_id)
+        .first()
+    )
+
+    if not db_muestra:
+        raise HTTPException(
+            status_code=404,
+            detail="La muestra nutrimental no existe"
+        )
+
+    existente = (
+        db.query(MuestraNutrimental)
+        .filter(
+            MuestraNutrimental.codigo_muestra == muestra.codigo_muestra,
+            MuestraNutrimental.id != muestra_id
+        )
+        .first()
+    )
+
+    if existente:
+        raise HTTPException(
+            status_code=409,
+            detail="El código de muestra ya está registrado"
+        )
+
+    try:
+        db_muestra.codigo_muestra = muestra.codigo_muestra
+        db_muestra.germoplasma_id = muestra.germoplasma_id
+        db_muestra.parcela_id = muestra.parcela_id
+        db_muestra.comunidad_id = muestra.comunidad_id
+        db_muestra.fecha_colecta = muestra.fecha_colecta
+        db_muestra.peso_muestra_g = muestra.peso_muestra_g
+        db_muestra.condicion_muestra = muestra.condicion_muestra
+        db_muestra.laboratorio = muestra.laboratorio
+        db_muestra.fecha_analisis = muestra.fecha_analisis
+        db_muestra.notas = muestra.notas
+
+        db.query(SubmuestraNutrimental).filter(
+            SubmuestraNutrimental.muestra_id == muestra_id
+        ).delete(synchronize_session=False)
+
+        for submuestra in muestra.submuestras:
+
+            db_submuestra = SubmuestraNutrimental(
+                muestra_id=muestra_id,
+                numero_submuestra=submuestra.numero_submuestra,
+                color_mazorca=submuestra.color_mazorca,
+                color_olote=submuestra.color_olote,
+                largo_cm=submuestra.largo_cm,
+                diametro_cm=submuestra.diametro_cm,
+                peso_mazorca_g=submuestra.peso_mazorca_g,
+                numero_hileras=submuestra.numero_hileras
+            )
+
+            db.add(db_submuestra)
+
+        db.commit()
+        db.refresh(db_muestra)
+
+        submuestras = (
+            db.query(SubmuestraNutrimental)
+            .filter(
+                SubmuestraNutrimental.muestra_id == muestra_id
+            )
+            .order_by(
+                SubmuestraNutrimental.numero_submuestra
+            )
+            .all()
+        )
+
+        return {
+            "id": db_muestra.id,
+            "codigo_muestra": db_muestra.codigo_muestra,
+            "germoplasma_id": db_muestra.germoplasma_id,
+            "parcela_id": db_muestra.parcela_id,
+            "comunidad_id": db_muestra.comunidad_id,
+            "fecha_colecta": db_muestra.fecha_colecta,
+            "peso_muestra_g": db_muestra.peso_muestra_g,
+            "condicion_muestra": db_muestra.condicion_muestra,
+            "laboratorio": db_muestra.laboratorio,
+            "fecha_analisis": db_muestra.fecha_analisis,
+            "notas": db_muestra.notas,
+            "submuestras": submuestras,
+            "created_at": db_muestra.created_at,
+            "updated_at": db_muestra.updated_at
+        }
+
+    except Exception as e:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=400,
+            detail=f"No se pudo actualizar la muestra nutrimental: {str(e)}"
+        )
+
+@router.delete(
+    "/muestras-nutrimentales/{muestra_id}",
+    tags=["Muestra Nutrimental"]
+)
+def eliminar_muestra_nutrimental(
+    muestra_id: int,
+    db: Session = Depends(get_db)
+):
+    db_muestra = (
+        db.query(MuestraNutrimental)
+        .filter(MuestraNutrimental.id == muestra_id)
+        .first()
+    )
+
+    if not db_muestra:
+        raise HTTPException(
+            status_code=404,
+            detail="La muestra nutrimental no existe"
+        )
+
+    try:
+        db.query(SubmuestraNutrimental).filter(
+            SubmuestraNutrimental.muestra_id == muestra_id
+        ).delete(synchronize_session=False)
+
+        db.delete(db_muestra)
+
+        db.commit()
+
+        return {
+            "mensaje": "Muestra nutrimental eliminada correctamente",
+            "id": muestra_id
+        }
+
+    except Exception as e:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=400,
+            detail=f"No se pudo eliminar la muestra nutrimental: {str(e)}"
+        )
+
 # =================== CATALOGO:TIPO FENOTIPO ===================
 # @router.get("/tipo_fenotipo")
 # def listar_tipo_fenotipo(

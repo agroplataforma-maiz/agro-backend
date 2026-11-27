@@ -65,8 +65,8 @@ from sqlalchemy.exc import IntegrityError
 from database import get_db
 from uuid import UUID
 
-from models.social import Consentimiento, GeolocalizacionProductor, Lengua, Notificacion, PerfilSocioeconomico, ProductorLengua, ProductorPractica, PuebloOriginario, RedIntercambio, SeguridadAlimentaria, TipoProductor, VulnerabilidadClimatica, TecnicoCampo, TecnicoProductor, Investigador
-from models.core import Productor
+from models.social import Consentimiento, GeolocalizacionProductor, Lengua, Notificacion, PerfilSocioeconomico, ProductorLengua, ProductorPractica, PuebloOriginario, RedIntercambio, SeguridadAlimentaria, TipoProductor, VulnerabilidadClimatica, TecnicoCampo, TecnicoProductor, Investigador, Informante
+from models.core import Productor, Comunidad
 from models.agronomico import PracticaAgricola, TipoPractica
 from models.sistema import Usuario
 
@@ -1423,13 +1423,26 @@ def crear_consentimiento(
             detail="Productor no encontrado"
         )
 
-    # Obtener el perfil técnico del usuario autenticado
+        # Obtener el perfil técnico del usuario autenticado
     tecnico = db.query(TecnicoCampo).filter(
         TecnicoCampo.user_id == usuario["id"]
     ).first()
 
-    # Si tiene perfil técnico, debe tener asignado al productor
-    if tecnico:
+    # Si el usuario tiene rol de técnico, debe tener perfil
+    rol_usuario = usuario.get("rol")
+
+    if hasattr(rol_usuario, "value"):
+        rol_usuario = rol_usuario.value
+
+    if rol_usuario == Rol.tecnico_campo.value:
+
+        if not tecnico:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="El usuario no tiene un perfil de técnico de campo"
+            )
+
+        # Verificar que tenga asignado al productor
         asignacion = db.query(TecnicoProductor).filter(
             TecnicoProductor.tecnico_campo_id == tecnico.id,
             TecnicoProductor.productor_id == consentimiento.productor_id,
@@ -1441,7 +1454,6 @@ def crear_consentimiento(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="No tienes asignado este productor"
             )
-
     # El identificador del registrador se obtiene del servidor
     datos = consentimiento.dict(
         exclude={"registrado_por"},
@@ -1513,84 +1525,6 @@ def obtener_consentimiento(
 
     return consentimiento
 
-
-# ACTUALIZAR CONSENTIMIENTO
-@router.patch(
-    "/consentimiento/{consentimiento_id}",
-    response_model=schemes.ConsentimientoOut,
-    tags=["Consentimiento"],
-    dependencies=[Depends(admin_o_investigador)]
-)
-def actualizar_consentimiento(
-    consentimiento_id: int,
-    datos: schemes.ConsentimientoUpdate,
-    db: Session = Depends(get_db)
-):
-    consentimiento = db.query(Consentimiento).filter(
-        Consentimiento.id == consentimiento_id
-    ).first()
-
-    if not consentimiento:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Consentimiento no encontrado"
-        )
-
-    cambios = datos.dict(exclude_unset=True)
-
-    for campo, valor in cambios.items():
-        setattr(consentimiento, campo, valor)
-
-    try:
-        db.commit()
-        db.refresh(consentimiento)
-
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No fue posible actualizar el consentimiento"
-        )
-
-    return consentimiento
-
-# ELIMINAR CONSENTIMIENTO
-@router.delete(
-    "/consentimiento/{consentimiento_id}",
-    status_code=status.HTTP_200_OK,
-    tags=["Consentimiento"],
-    dependencies=[Depends(admin_o_investigador)]
-)
-def eliminar_consentimiento(
-    consentimiento_id: int,
-    db: Session = Depends(get_db)
-):
-    consentimiento = db.query(Consentimiento).filter(
-        Consentimiento.id == consentimiento_id
-    ).first()
-
-    if not consentimiento:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Consentimiento no encontrado"
-        )
-
-    try:
-        db.delete(consentimiento)
-        db.commit()
-
-        return {
-            "ok": True,
-            "mensaje": "Consentimiento eliminado correctamente",
-            "consentimiento_id": consentimiento_id
-        }
-
-    except IntegrityError:
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No se puede eliminar el consentimiento porque tiene registros relacionados"
-        )
 # # PerfilSocioeconomico endpoints
 # @router.get("/socioeconomico", response_model=list[schemes.PerfilSocioeconomicoOut])
 # def listar_perfiles_socioeconomicos(productor_id: int = Query(None), db: Session = Depends(get_db)):
@@ -1739,3 +1673,373 @@ def eliminar_consentimiento(
 #     db.delete(db_notificacion)
 #     db.commit()
 #     return {"ok": True}
+
+# ============================================================
+# INFORMANTES
+# ============================================================
+
+# REGISTRAR INFORMANTE
+
+@router.post(
+    "/informantes",
+    response_model=schemes.InformanteOut,
+    status_code=status.HTTP_201_CREATED,
+    tags=["Informantes"],
+    dependencies=[Depends(admin_o_investigador)]
+)
+def crear_informante(
+    datos: schemes.InformanteCreate,
+    usuario: dict = Depends(get_usuario_actual),
+    db: Session = Depends(get_db)
+):
+    """
+    Registra un informante para recopilar información
+    sociocultural y tradicional relacionada con el maíz.
+    """
+
+    # Verificar que la clave anónima no exista
+    existente = db.query(Informante).filter(
+        Informante.clave_anonima == datos.clave_anonima
+    ).first()
+
+    if existente:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="La clave anónima ya está registrada"
+        )
+
+    # Verificar productor si se proporcionó
+    if datos.productor_id is not None:
+        productor = db.query(Productor).filter(
+            Productor.id == datos.productor_id
+        ).first()
+
+        if not productor:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Productor no encontrado"
+            )
+
+    # Verificar comunidad si se proporcionó
+    if datos.comunidad_id is not None:
+        comunidad = db.query(Comunidad).filter(
+            Comunidad.id == datos.comunidad_id
+        ).first()
+
+        if not comunidad:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Comunidad no encontrada"
+            )
+
+    # Verificar consentimiento si se proporcionó
+    if datos.consentimiento_id is not None:
+
+        if datos.productor_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Se requiere un productor para asociar el consentimiento"
+            )
+
+        consentimiento = db.query(Consentimiento).filter(
+            Consentimiento.id == datos.consentimiento_id
+        ).first()
+
+        if not consentimiento:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Consentimiento no encontrado"
+            )
+
+        if consentimiento.productor_id != datos.productor_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="El consentimiento no corresponde al productor"
+            )
+
+    # Obtener el perfil del investigador autenticado
+    investigador = db.query(Investigador).filter(
+        Investigador.user_id == usuario["id"]
+    ).first()
+
+    # Preparar información sin permitir manipular campos internos
+    campos = datos.model_dump(
+        exclude={"creado_por", "activo"},
+        exclude_unset=True
+    )
+
+    # Asignar automáticamente el investigador responsable
+    campos["creado_por"] = (
+        investigador.id if investigador else None
+    )
+
+    nuevo_informante = Informante(**campos)
+
+    try:
+        db.add(nuevo_informante)
+        db.commit()
+        db.refresh(nuevo_informante)
+
+    except IntegrityError:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No fue posible registrar el informante. Verifica los datos y sus relaciones."
+        )
+
+    return nuevo_informante
+
+
+# LISTAR INFORMANTES
+
+@router.get(
+    "/informantes",
+    response_model=list[schemes.InformanteOut],
+    tags=["Informantes"],
+    dependencies=[Depends(admin_o_investigador)]
+)
+def listar_informantes(
+    productor_id: UUID | None = Query(None),
+    comunidad_id: UUID | None = Query(None),
+    activo: bool | None = Query(True),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db)
+):
+    """
+    Lista informantes con filtros opcionales.
+    """
+
+    consulta = db.query(Informante)
+
+    if productor_id is not None:
+        consulta = consulta.filter(
+            Informante.productor_id == productor_id
+        )
+
+    if comunidad_id is not None:
+        consulta = consulta.filter(
+            Informante.comunidad_id == comunidad_id
+        )
+
+    if activo is not None:
+        consulta = consulta.filter(
+            Informante.activo == activo
+        )
+
+    return (
+        consulta
+        .order_by(Informante.id.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
+
+# CONSULTAR INFORMANTE
+
+@router.get(
+    "/informantes/{informante_id}",
+    response_model=schemes.InformanteOut,
+    tags=["Informantes"],
+    dependencies=[Depends(admin_o_investigador)]
+)
+def obtener_informante(
+    informante_id: int,
+    db: Session = Depends(get_db)
+):
+    informante = db.query(Informante).filter(
+        Informante.id == informante_id
+    ).first()
+
+    if not informante:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Informante no encontrado"
+        )
+
+    return informante
+
+
+# ACTUALIZAR INFORMANTE
+
+@router.patch(
+    "/informantes/{informante_id}",
+    response_model=schemes.InformanteOut,
+    tags=["Informantes"],
+    dependencies=[Depends(admin_o_investigador)]
+)
+def actualizar_informante(
+    informante_id: int,
+    datos: schemes.InformanteUpdate,
+    db: Session = Depends(get_db)
+):
+    informante = db.query(Informante).filter(
+        Informante.id == informante_id
+    ).first()
+
+    if not informante:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Informante no encontrado"
+        )
+
+    cambios = datos.model_dump(
+        exclude_unset=True,
+        exclude={"creado_por", "activo"}
+    )
+
+    if not cambios:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se proporcionaron campos válidos para actualizar"
+        )
+
+    # Validar productor final
+    productor_final = cambios.get(
+        "productor_id",
+        informante.productor_id
+    )
+
+    if productor_final is not None:
+        productor = db.query(Productor).filter(
+            Productor.id == productor_final
+        ).first()
+
+        if not productor:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Productor no encontrado"
+            )
+
+    # Validar comunidad final
+    comunidad_final = cambios.get(
+        "comunidad_id",
+        informante.comunidad_id
+    )
+
+    if comunidad_final is not None:
+        comunidad = db.query(Comunidad).filter(
+            Comunidad.id == comunidad_final
+        ).first()
+
+        if not comunidad:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Comunidad no encontrada"
+            )
+
+    # Validar consentimiento final
+    consentimiento_final = cambios.get(
+        "consentimiento_id",
+        informante.consentimiento_id
+    )
+
+    if consentimiento_final is not None:
+
+        if productor_final is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="El consentimiento requiere un productor asociado"
+            )
+
+        consentimiento = db.query(Consentimiento).filter(
+            Consentimiento.id == consentimiento_final
+        ).first()
+
+        if not consentimiento:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Consentimiento no encontrado"
+            )
+
+        if consentimiento.productor_id != productor_final:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="El consentimiento no corresponde al productor"
+            )
+
+    # Validar clave anónima duplicada
+    if "clave_anonima" in cambios:
+        existente = db.query(Informante).filter(
+            Informante.clave_anonima == cambios["clave_anonima"],
+            Informante.id != informante_id
+        ).first()
+
+        if existente:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="La clave anónima ya está registrada"
+            )
+
+    try:
+        for campo, valor in cambios.items():
+            setattr(informante, campo, valor)
+
+        db.commit()
+        db.refresh(informante)
+
+    except IntegrityError:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No fue posible actualizar el informante"
+        )
+
+    return informante
+
+
+# DESACTIVAR INFORMANTE
+
+@router.delete(
+    "/informantes/{informante_id}",
+    tags=["Informantes"],
+    dependencies=[Depends(solo_admin)]
+)
+def desactivar_informante(
+    informante_id: int,
+    db: Session = Depends(get_db)
+):
+    """
+    Desactiva un informante sin eliminar físicamente
+    su información de la base de datos.
+    """
+
+    informante = db.query(Informante).filter(
+        Informante.id == informante_id
+    ).first()
+
+    if not informante:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Informante no encontrado"
+        )
+
+    if not informante.activo:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El informante ya se encuentra desactivado"
+        )
+
+    try:
+        informante.activo = False
+
+        db.commit()
+        db.refresh(informante)
+
+    except Exception:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No fue posible desactivar el informante"
+        )
+
+    return {
+        "ok": True,
+        "mensaje": "Informante desactivado correctamente",
+        "informante_id": informante.id,
+        "activo": informante.activo
+    }
