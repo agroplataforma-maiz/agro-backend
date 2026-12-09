@@ -75,8 +75,6 @@ from schemas.geoespacial import UbicacionCreate, UbicacionRespuesta
 
 router = APIRouter()
 
-# CREAR UBICACION
-
 @router.post(
     "",
     response_model=UbicacionRespuesta,
@@ -146,9 +144,6 @@ def crear_ubicacion(
 
     return ubicacion
 
-
-# LISTAR UBICACIONES
-
 @router.get("")
 def listar_ubicaciones(
     db: Session = Depends(get_db)
@@ -183,9 +178,6 @@ def listar_ubicaciones(
         "results": [dict(ubicacion) for ubicacion in ubicaciones]
     }
 
-
-# OBTENER UBICACION
-
 @router.get(
     "/{ubicacion_id}",
     response_model=UbicacionRespuesta
@@ -208,8 +200,6 @@ def obtener_ubicacion(
         )
 
     return ubicacion
-
-# ACTUALIZAR UBICACION
 
 @router.patch(
     "/{ubicacion_id}",
@@ -266,7 +256,6 @@ def actualizar_ubicacion(
         for campo, valor in cambios.items():
             setattr(ubicacion, campo, valor)
 
-        # Actualizar geometría si cambia alguna coordenada
         if "latitud" in cambios or "longitud" in cambios:
 
             db.execute(
@@ -294,8 +283,6 @@ def actualizar_ubicacion(
 
     return ubicacion
     
-# ELIMINAR UBICACION
-
 @router.delete(
     "/{ubicacion_id}",
     status_code=status.HTTP_200_OK

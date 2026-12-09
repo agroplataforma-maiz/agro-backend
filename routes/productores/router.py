@@ -95,7 +95,6 @@ puede_capturar = requiere_rol(
     Rol.tecnico_campo
 )
 
-# LISTAR PRODUCTORES SOLO PARA PRUEBAS
 
 @router.get(
     "/lista",
@@ -113,7 +112,6 @@ def listar_productores(
 
     return productores
 
-# OBTENER VISUALIZADOR 
 
 @router.get("/usuarios-visualizadores")
 def obtener_visualizadores(
@@ -145,7 +143,6 @@ def obtener_visualizadores(
         for usuario in usuarios
     ]
  
-# OBETNER USUARIOS VISUALIZADORES
 
 @router.get("/usuarios-visualizadores/{user_id}")
 def obtener_visualizador(
@@ -181,7 +178,6 @@ def obtener_visualizador(
         )
     }
 
-# VISUALIZADOR A PRODUCTOR
 
 @router.patch(
     "/usuarios-visualizadores/{user_id}",
@@ -309,7 +305,6 @@ def actualizar_visualizador_a_productor(
             )
         )
 
-# CREAR PRODUCTORES    
 
 @router.post(
     "",
@@ -480,7 +475,6 @@ def crear_productor(
             )
         )
         
-# DESACTIVAR PRODUCTOR
 
 @router.patch("/{productor_id}/desactivar")
 def desactivar_productor(
@@ -516,9 +510,6 @@ def desactivar_productor(
         "productor_id": str(productor.id),
         "activo": productor.activo
     }
-
-
-# REACTIVAR PRODUCTOR
 
 @router.patch("/{productor_id}/activar")
 def activar_productor(

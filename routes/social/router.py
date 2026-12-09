@@ -82,8 +82,6 @@ solo_admin = requiere_rol(Rol.administrador)
 admin_o_investigador = requiere_rol(Rol.administrador, Rol.investigador)
 
 
-# TECNICOS 
-
 @router.post(
     "/tecnicos",
     response_model=schemes.TecnicoCampoRespuesta,
@@ -157,7 +155,6 @@ def crear_tecnico(
         "notas": nuevo_tecnico.notas
     }
     
-# LISTAR LOS TECNICOS
 
 @router.get("/tecnicos", tags=["Tecnico de campo"])
 def listar_tecnicos(
@@ -194,7 +191,6 @@ def listar_tecnicos(
         for tecnico, usuario in resultados
     ]
 
-# ACTUALIZAR TECNICO DE CAMPO
 
 @router.patch(
     "/tecnicos/{tecnico_id}",
@@ -260,7 +256,6 @@ def actualizar_tecnico(
             detail="No se proporcionaron campos válidos para actualizar"
         )
 
-    # Verificar username y email duplicados
     if "username" in cambios_usuario:
         existente = db.query(Usuario).filter(
             Usuario.username == cambios_usuario["username"],
@@ -318,7 +313,6 @@ def actualizar_tecnico(
         "notas": tecnico.notas
     }
 
-# DESACTIVAR TECNICO DE CAMPO
 
 @router.patch(
     "/tecnicos/{tecnico_id}/desactivar",
@@ -381,7 +375,6 @@ def desactivar_tecnico(
         "activo": usuario.activo
     }
 
-# AGREGAR TECNICO DE CAMPO A USUARIO EXISTENTE
 
 @router.post(
     "/usuarios/{usuario_id}/tecnico-campo",
@@ -435,7 +428,6 @@ def agregar_tecnico_campo(
         "tecnico_campo_id": tecnico.id
     }
 
-# TECNICO -> PRODUCTOR
 
 @router.post(
     "/tecnico-productor",
@@ -511,9 +503,6 @@ def asignar_productor_tecnico(
 
     return relacion
 
-
-# LISTAR ASIGNACIONES
-
 @router.get(
     "/tecnico-productor",
     response_model=list[schemes.TecnicoProductorOut],
@@ -528,9 +517,6 @@ def listar_asignaciones(
         .order_by(TecnicoProductor.fecha_asignacion.desc())
         .all()
     )
-
-
-# PRODUCTORES DE UN TECNICO
 
 @router.get(
     "/tecnico-productor/tecnico/{tecnico_id}",
@@ -564,9 +550,6 @@ def listar_productores_tecnico(
         .all()
     )
 
-
-# TECNICOS DE UN PRODUCTOR
-
 @router.get(
     "/tecnico-productor/productor/{productor_id}",
     response_model=list[schemes.TecnicoProductorOut],
@@ -598,8 +581,6 @@ def listar_tecnicos_productor(
         .order_by(TecnicoProductor.fecha_asignacion.desc())
         .all()
     )
-
-# INVESTIGADORES
 
 @router.post(
     "/investigadores",
@@ -775,8 +756,6 @@ def eliminar_investigador(
 
     return None
 
-# ACTUALIZAR INVESTIGADOR
-
 @router.patch(
     "/investigadores/{investigador_id}",
     dependencies=[Depends(solo_admin)],
@@ -811,14 +790,12 @@ def actualizar_investigador(
             detail="Usuario del investigador no encontrado"
         )
 
-    # Campos que pertenecen a sistema.usuario
     campos_usuario = {
         "username",
         "email",
         "nombre_completo"
     }
 
-    # Campos que pertenecen a social.investigador
     campos_investigador = {
         "institucion",
         "especialidad",
@@ -845,7 +822,6 @@ def actualizar_investigador(
             detail="No se proporcionaron campos válidos para actualizar"
         )
 
-    # Verificar username duplicado
     if "username" in cambios_usuario:
         existente = db.query(Usuario).filter(
             Usuario.username == cambios_usuario["username"],
@@ -858,7 +834,6 @@ def actualizar_investigador(
                 detail="El username ya está registrado"
             )
 
-    # Verificar email duplicado
     if "email" in cambios_usuario:
         existente = db.query(Usuario).filter(
             Usuario.email == cambios_usuario["email"],
@@ -905,7 +880,6 @@ def actualizar_investigador(
         "pais": investigador.pais,
         "notas": investigador.notas
     }    
-# DESACTIVAR INVESTIGADOR
 
 @router.patch(
     "/investigadores/{investigador_id}/desactivar",
@@ -1391,10 +1365,6 @@ def desactivar_investigador(
 #     db.commit()
 #     return {"ok": True}
 
-
-# =================== CONSENTIMIENTO ===================
-
-# REGISTRAR CONSENTIMIENTO
 @router.post(
     "/consentimiento",
     response_model=schemes.ConsentimientoOut,
@@ -1412,7 +1382,6 @@ def crear_consentimiento(
     ),
     db: Session = Depends(get_db)
 ):
-    # Verificar que el productor exista
     productor = db.query(Productor).filter(
         Productor.id == consentimiento.productor_id
     ).first()
@@ -1423,12 +1392,10 @@ def crear_consentimiento(
             detail="Productor no encontrado"
         )
 
-        # Obtener el perfil técnico del usuario autenticado
     tecnico = db.query(TecnicoCampo).filter(
         TecnicoCampo.user_id == usuario["id"]
     ).first()
 
-    # Si el usuario tiene rol de técnico, debe tener perfil
     rol_usuario = usuario.get("rol")
 
     if hasattr(rol_usuario, "value"):
@@ -1442,7 +1409,6 @@ def crear_consentimiento(
                 detail="El usuario no tiene un perfil de técnico de campo"
             )
 
-        # Verificar que tenga asignado al productor
         asignacion = db.query(TecnicoProductor).filter(
             TecnicoProductor.tecnico_campo_id == tecnico.id,
             TecnicoProductor.productor_id == consentimiento.productor_id,
@@ -1454,7 +1420,6 @@ def crear_consentimiento(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="No tienes asignado este productor"
             )
-    # El identificador del registrador se obtiene del servidor
     datos = consentimiento.dict(
         exclude={"registrado_por"},
         exclude_none=True
@@ -1478,8 +1443,6 @@ def crear_consentimiento(
 
     return nuevo_consentimiento
 
-
-# LISTAR CONSENTIMIENTOS
 @router.get(
     "/consentimiento",
     response_model=list[schemes.ConsentimientoOut],
@@ -1501,8 +1464,6 @@ def listar_consentimientos(
         Consentimiento.fecha.desc()
     ).all()
 
-
-# CONSULTAR UN CONSENTIMIENTO
 @router.get(
     "/consentimiento/{consentimiento_id}",
     response_model=schemes.ConsentimientoOut,
@@ -1674,12 +1635,6 @@ def obtener_consentimiento(
 #     db.commit()
 #     return {"ok": True}
 
-# ============================================================
-# INFORMANTES
-# ============================================================
-
-# REGISTRAR INFORMANTE
-
 @router.post(
     "/informantes",
     response_model=schemes.InformanteOut,
@@ -1697,7 +1652,6 @@ def crear_informante(
     sociocultural y tradicional relacionada con el maíz.
     """
 
-    # Verificar que la clave anónima no exista
     existente = db.query(Informante).filter(
         Informante.clave_anonima == datos.clave_anonima
     ).first()
@@ -1708,7 +1662,6 @@ def crear_informante(
             detail="La clave anónima ya está registrada"
         )
 
-    # Verificar productor si se proporcionó
     if datos.productor_id is not None:
         productor = db.query(Productor).filter(
             Productor.id == datos.productor_id
@@ -1720,7 +1673,6 @@ def crear_informante(
                 detail="Productor no encontrado"
             )
 
-    # Verificar comunidad si se proporcionó
     if datos.comunidad_id is not None:
         comunidad = db.query(Comunidad).filter(
             Comunidad.id == datos.comunidad_id
@@ -1732,7 +1684,6 @@ def crear_informante(
                 detail="Comunidad no encontrada"
             )
 
-    # Verificar consentimiento si se proporcionó
     if datos.consentimiento_id is not None:
 
         if datos.productor_id is None:
@@ -1757,18 +1708,15 @@ def crear_informante(
                 detail="El consentimiento no corresponde al productor"
             )
 
-    # Obtener el perfil del investigador autenticado
     investigador = db.query(Investigador).filter(
         Investigador.user_id == usuario["id"]
     ).first()
 
-    # Preparar información sin permitir manipular campos internos
     campos = datos.model_dump(
         exclude={"creado_por", "activo"},
         exclude_unset=True
     )
 
-    # Asignar automáticamente el investigador responsable
     campos["creado_por"] = (
         investigador.id if investigador else None
     )
@@ -1789,9 +1737,6 @@ def crear_informante(
         )
 
     return nuevo_informante
-
-
-# LISTAR INFORMANTES
 
 @router.get(
     "/informantes",
@@ -1836,9 +1781,6 @@ def listar_informantes(
         .all()
     )
 
-
-# CONSULTAR INFORMANTE
-
 @router.get(
     "/informantes/{informante_id}",
     response_model=schemes.InformanteOut,
@@ -1860,9 +1802,6 @@ def obtener_informante(
         )
 
     return informante
-
-
-# ACTUALIZAR INFORMANTE
 
 @router.patch(
     "/informantes/{informante_id}",
@@ -1896,7 +1835,6 @@ def actualizar_informante(
             detail="No se proporcionaron campos válidos para actualizar"
         )
 
-    # Validar productor final
     productor_final = cambios.get(
         "productor_id",
         informante.productor_id
@@ -1913,7 +1851,6 @@ def actualizar_informante(
                 detail="Productor no encontrado"
             )
 
-    # Validar comunidad final
     comunidad_final = cambios.get(
         "comunidad_id",
         informante.comunidad_id
@@ -1930,7 +1867,6 @@ def actualizar_informante(
                 detail="Comunidad no encontrada"
             )
 
-    # Validar consentimiento final
     consentimiento_final = cambios.get(
         "consentimiento_id",
         informante.consentimiento_id
@@ -1960,7 +1896,6 @@ def actualizar_informante(
                 detail="El consentimiento no corresponde al productor"
             )
 
-    # Validar clave anónima duplicada
     if "clave_anonima" in cambios:
         existente = db.query(Informante).filter(
             Informante.clave_anonima == cambios["clave_anonima"],
@@ -1989,9 +1924,6 @@ def actualizar_informante(
         )
 
     return informante
-
-
-# DESACTIVAR INFORMANTE
 
 @router.delete(
     "/informantes/{informante_id}",

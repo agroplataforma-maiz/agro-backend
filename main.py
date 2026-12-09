@@ -34,7 +34,7 @@ app.add_middleware(
 	allow_headers=["*"],
 )
 
-# Rutas por módulo
+# Rutas por modulo
 app.include_router(auth_router, prefix="/auth", tags=["Autenticación"])
 app.include_router(productores_router, prefix="/productores", tags=["Productores"])
 app.include_router(parcelas_router, prefix="/parcelas", tags=["Parcelas"])

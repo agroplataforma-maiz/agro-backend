@@ -112,15 +112,11 @@ de la conexión con el servidor MongoDB.
   al código que invoque la función.
 """
 import os
-
 from pymongo import MongoClient
 
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://agro-mongodb:27017")
-
 MONGO_DB = os.getenv("MONGO_DB", "agroplataforma_nosql")
-
 mongo_client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
-
 mongo_db = mongo_client[MONGO_DB]
 
 

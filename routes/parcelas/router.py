@@ -85,9 +85,6 @@ from schemas.usuarios import Rol
 
 router = APIRouter()
 
-
-# CREAR PARCELA
-
 @router.post(
     "",
     response_model=ParcelaRespuesta,
@@ -288,7 +285,6 @@ def crear_parcela(
         "actualizado_en": parcela.actualizado_en,
     }
 
-# LISTAR PARCELAS
 
 @router.get(
     "",
@@ -339,7 +335,6 @@ def listar_parcelas(
 
     return resultado
 
-# MIS PARCELAS COMO PRODUCTOR
 
 @router.get(
     "/mis-parcelas",
@@ -410,7 +405,6 @@ def listar_mis_parcelas(
     return resultado
 
 
-# PARCELAS ASIGNADAS AL TECNICO DE CAMPO
 
 @router.get(
     "/asignadas",
@@ -494,7 +488,6 @@ def listar_parcelas_asignadas(
 
     return resultado
 
-# =================== ACTUALIZAR PARCELA ===================
 
 @router.patch(
     "/{parcela_id}",
@@ -596,7 +589,6 @@ def actualizar_parcela(
         "creado_en": parcela.creado_en,
         "actualizado_en": parcela.actualizado_en
     }
-# =================== ELIMINAR PARCELA ===================
 
 @router.delete(
     "/{parcela_id}",
@@ -640,8 +632,6 @@ def eliminar_parcela(
                 "registros relacionados. Verifica sus relaciones."
             )
         )
-
-# ASIGNAR UBICACION A PARCELA
 
 @router.put(
     "/{parcela_id}/ubicacion",
@@ -726,7 +716,6 @@ def asignar_ubicacion_parcela(
         "actualizado_en": parcela.actualizado_en,
     }
 
-# =================== HISTORIAL DE PARCELA ===================
 
 @router.get(
     "/{parcela_id}/historial",
@@ -805,7 +794,6 @@ def eliminar_historial_parcela(
         "mensaje": "Historial de parcela eliminado correctamente"
     } 
 
-# =================== SUPERFICIE DE PARCELA ===================
 
 @router.get("/{parcela_id}/superficie")
 def calcular_superficie_parcela(

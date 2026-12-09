@@ -194,7 +194,6 @@ def eliminar_saber_tradicional(id: str):
 
     documento = obtener_saber_tradicional(id)
 
-    # Eliminar primero los archivos del bucket
     for archivo in documento.get("multimedia", []):
 
         object_key = archivo.get("object_key")
@@ -949,7 +948,6 @@ def eliminar_narrativa_oral(id: str):
 
     documento = obtener_narrativa_oral(id)
 
-    # Eliminar archivos multimedia del bucket
     for archivo in documento.get("multimedia", []):
 
         object_key = archivo.get("object_key")
@@ -1601,11 +1599,7 @@ def eliminar_multimedia_gastronomia(
     return {
         "mensaje": "Archivo multimedia eliminado correctamente"
     }
-
-# ============================================================
-# TRANSMISIÓN INTERGENERACIONAL
-# ============================================================
-
+    
 @router.post(
     "/transmision-conocimiento",
     tags=["Transmisión Intergeneracional"]
@@ -1867,10 +1861,6 @@ async def eliminar_identidad_cultural(id: str):
         "mensaje": "Registro de identidad cultural eliminado correctamente"
     }
 
-# ============================================================
-# NOMBRE EN LENGUA ORIGINARIA
-# ============================================================
-
 @router.post(
     "/nombre-lengua-originaria",
     tags=["Nombre en Lengua Originaria"]
@@ -2052,7 +2042,6 @@ async def crear_medio_cultural(
     fecha_captura: Optional[date] = Form(None)
 ):
 
-    # Identificador único del archivo
     archivo_id = str(uuid4())
 
     extension = Path(archivo.filename).suffix.lower()
@@ -2063,14 +2052,12 @@ async def crear_medio_cultural(
         f"{archivo_id}{extension}"
     )
 
-    # Obtener tamaño del archivo
     archivo.file.seek(0, 2)
     peso_bytes = archivo.file.tell()
     archivo.file.seek(0)
 
     peso_kb = round(peso_bytes / 1024)
 
-    # Subir archivo a S3/R2
     subir_archivo(
         archivo.file,
         object_key,
@@ -2248,10 +2235,8 @@ async def eliminar_medio_cultural(id: str):
             detail="Medio cultural no encontrado"
         )
 
-    # Eliminar archivo de S3/R2
     eliminar_archivo(registro["object_key"])
 
-    # Eliminar metadatos de MongoDB
     await medios_culturales_collection.delete_one(
         {"_id": ObjectId(id)}
     )
@@ -2259,12 +2244,6 @@ async def eliminar_medio_cultural(id: str):
     return {
         "mensaje": "Medio cultural eliminado correctamente"
     }
-
-# ============================================================
-# MÓDULO 10: USOS DEL MAÍZ COSECHADO
-# ============================================================
-
-from fastapi import APIRouter, HTTPException, status
 
 def validar_porcentajes_uso(datos: dict):
     campos = [

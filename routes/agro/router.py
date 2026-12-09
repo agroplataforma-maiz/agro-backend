@@ -84,9 +84,7 @@ import schemas.agronomico as agronomico_schemes
 
 router = APIRouter()
 
-# ==========================================================
 # CATALOGO: RAZA MAIZ
-# ==========================================================
 def listar_catalogo(modelo, db, limit: int, offset: int):
     """
     Consulta los registros de un catálogo con paginación.
@@ -198,9 +196,6 @@ def obtener_estado_conservacion(
 
     return estado
 
-
-# USOS DEL MAÍZ
-
 @router.get("/uso_maiz", tags=["Catálogos Agro"])
 def listar_usos_maiz(
     limit: int = Query(100, ge=1, le=1000),
@@ -223,9 +218,6 @@ def obtener_uso_maiz(
         raise HTTPException(status_code=404, detail="Uso de maíz no encontrado")
     return uso
 
-
-# TIPOS DE PRÁCTICA
-
 @router.get("/tipo_practica", tags=["Catálogos Agro"])
 def listar_tipos_practica(
     limit: int = Query(100, ge=1, le=1000),
@@ -233,9 +225,6 @@ def listar_tipos_practica(
     db: Session = Depends(get_db)
 ):
     return listar_catalogo(TipoPractica, db, limit, offset)
-
-
-# PRÁCTICAS AGRÍCOLAS
 
 @router.get("/practica_agricola", tags=["Catálogos Agro"])
 def listar_practicas_agricolas(
@@ -247,9 +236,6 @@ def listar_practicas_agricolas(
         PracticaAgricola, db, limit, offset
     )
 
-
-# SISTEMAS DE MANEJO
-
 @router.get("/sistema_manejo", tags=["Catálogos Agro"])
 def listar_sistemas_manejo(
     limit: int = Query(100, ge=1, le=1000),
@@ -260,8 +246,6 @@ def listar_sistemas_manejo(
         SistemaManejo, db, limit, offset
     )
 
-# SISTEMAS DE CULTIVO
-
 @router.get("/sistema_cultivo", tags=["Catálogos Agro"])
 def listar_sistemas_cultivo(
     limit: int = Query(100, ge=1, le=1000),
@@ -271,9 +255,6 @@ def listar_sistemas_cultivo(
     return listar_catalogo(
         SistemaCultivo, db, limit, offset
     )
-
-
-# MÉTODOS DE ALMACENAMIENTO
 
 @router.get(
     "/metodo_almacenamiento",

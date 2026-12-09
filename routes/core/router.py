@@ -77,10 +77,6 @@ router = APIRouter()
 
 solo_admin = requiere_rol(Rol.administrador)
 
-#===============================================
-# ORGANIZACIONES
-#===============================================
-
 @router.get(
     "/organizaciones/investigadores-disponibles",
     response_model=list[InvestigadorDisponibleRespuesta],

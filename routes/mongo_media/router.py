@@ -264,8 +264,6 @@ def obtener_documento(
 #     )
 
 
-# MEDIOS PARCELA
-
 @router.post(
     "/medios-parcela",
     status_code=201,
@@ -282,7 +280,6 @@ def crear_medio_parcela(
         usuario
     )
 
-# CARGAR LAS IMAGENES
 
 @router.post(
     "/medios-parcela/upload",
@@ -504,7 +501,6 @@ def subir_foto_parcela(
         "url_temporal": url_temporal,
     }
 
-# MOSTRAR LAS IMAGENES DE LAS PARCELAS     
 
 @router.get("/medios-parcela", tags=["Multimedia Parcela"])
 def listar_medios_parcela(
@@ -530,7 +526,6 @@ def listar_medios_parcela(
 
     return documentos
 
-# POLIGONO DE LA PARCELA 
 
 @router.post(
     "/medios-parcela/parcela/{parcela_id}/preview-poligono",
@@ -650,7 +645,6 @@ def preview_poligono_parcela(
         "guardado": False
     }
 
-# OBTENER LOS MEDIOS DE LA PARCELA   
 
 @router.get(
     "/medios-parcela/{mongo_id}",
@@ -675,7 +669,6 @@ def obtener_medio_parcela(
 
     return documento
 
-# ACTUALIZAR IMAGEN DE PARCELA
 
 @router.patch(
     "/medios-parcela/{mongo_id}",
@@ -842,8 +835,6 @@ def actualizar_imagen_parcela(
         "imagen": documento_actualizado,
     }
 
-# ELIMINAR IMAGEN DE PARCELA
-
 @router.delete(
     "/medios-parcela/{mongo_id}",
     tags=["Multimedia Parcela"],
@@ -910,10 +901,6 @@ def eliminar_imagen_parcela(
     }
 
 
-# ==========================================================
-# MEDIOS CULTURALES
-# ==========================================================
-
 # @router.post(
 #     "/medios-culturales",
 #     status_code=201
@@ -954,12 +941,6 @@ def eliminar_imagen_parcela(
 #     )
 
 
-
-# ==========================================================
-# EVIDENCIAS FENOTÍPICAS
-# MongoDB + S3/R2
-# ==========================================================
-
 @router.post(
     "/evidencias-fenotipicas/upload",
     status_code=201,
@@ -969,48 +950,36 @@ def subir_evidencia_fenotipica(
     caracterizacion_id: str = Form(...),
     archivo: UploadFile = File(...),
 
-    # Caracterización
     seccion: str | None = Form(None),
     caracteristica: str | None = Form(None),
 
-    # Evidencia
     tipo_medio: str = Form(...),
     subtipo: str | None = Form(None),
     descripcion: str | None = Form(None),
 
-    # Información del archivo
     fecha_captura: datetime | None = Form(None),
     modelo_captura: str | None = Form(None),
     resolucion: str | None = Form(None),
 
-    # Registro de campo
     registro_campo: str | None = Form(None),
     campo_origen: str | None = Form(None),
     uuid_envio: str | None = Form(None),
 
-    # Información del custodio
     nombre_custodio: str | None = Form(None),
     testimonio_custodio: str | None = Form(None),
     fecha_entrevista: datetime | None = Form(None),
 
-    # Fotografía histórica
     es_fotografia_historica: bool = Form(False),
     fecha_historica: datetime | None = Form(None),
 
-    # Ubicación
     latitud: float | None = Form(None),
     longitud: float | None = Form(None),
     descripcion_ubicacion: str | None = Form(None),
 
-    # Observaciones
     notas: str | None = Form(None),
 
     usuario=Depends(get_usuario_actual)
 ):
-
-    # ------------------------------------------------------
-    # 1. VALIDAR IDENTIFICADOR DE CARACTERIZACIÓN
-    # ------------------------------------------------------
 
     try:
         caracterizacion_object_id = ObjectId(caracterizacion_id)
@@ -1932,9 +1901,6 @@ def subir_imagen_germoplasma(
     }
 
 
-
-# LISTAR IMAGENES DE UN GERMOPLASMA
-
 @router.get(
     "/germoplasma/{germoplasma_id}/imagenes",
     tags=["Multimedia Germoplasma"]
@@ -1982,10 +1948,6 @@ def listar_imagenes_germoplasma(
 
     return respuesta
 
-
-
-# OBTENER UNA IMAGEN POR SU ID DE MONGODB
-
 @router.get(
     "/germoplasma/imagenes/{mongo_id}",
     tags=["Multimedia Germoplasma"]
@@ -2024,8 +1986,6 @@ def obtener_imagen_germoplasma(
             documento["url_temporal"] = None
 
     return documento
-
-# ACTUALIZAR IMAGEN DE GERMOPLASMA
 
 @router.patch(
     "/germoplasma/imagenes/{mongo_id}",
@@ -2176,8 +2136,6 @@ def actualizar_imagen_germoplasma(
         "mensaje": "Imagen de germoplasma actualizada correctamente",
         "imagen": respuesta,
     }
-
-# ELIMINAR IMAGEN DE GERMOPLASMA
 
 @router.delete(
     "/germoplasma/imagenes/{mongo_id}",
