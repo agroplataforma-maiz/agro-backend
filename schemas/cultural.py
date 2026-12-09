@@ -116,10 +116,11 @@ class SaberTradicionalBase(BaseModel):
     productor_id: UUID
     comunidad_id: UUID
     categoria_saber_agricola_id: int
-    descripcion: str
-    lengua_id: int
 
+    descripcion: str = Field(..., min_length=1)
     descripcion_lengua_orig: Optional[str] = None
+
+    lengua_id: int
 
     aprendio_de: Optional[
         Literal[
@@ -134,35 +135,30 @@ class SaberTradicionalBase(BaseModel):
         ]
     ] = None
 
-    generaciones_estimadas: Optional[int] = Field(default=None, ge=0)
+    generaciones_estimadas: Optional[int] = Field(
+        default=None,
+        ge=0
+    )
 
-    esta_vigente: Optional[bool] = True
+    esta_vigente: bool = True
     razon_perdida: Optional[str] = None
 
-    considera_importante: Optional[bool] = True
+    considera_importante: bool = True
     importancia_descripcion: Optional[str] = None
 
-    tiene_evidencia_audio: Optional[bool] = False
-    tiene_evidencia_video: Optional[bool] = False
-    tiene_evidencia_foto: Optional[bool] = False
 
-    ruta_archivo_multimedia: Optional[str] = None
-    fecha_registro: Optional[date] = None
+class SaberTradicionalCrear(SaberTradicionalBase):
     registrado_por: Optional[str] = None
 
 
-class SaberTradicionalCreate(SaberTradicionalBase):
-    pass
-
-
-class SaberTradicionalUpdate(BaseModel):
+class SaberTradicionalActualizar(BaseModel):
     productor_id: Optional[UUID] = None
     comunidad_id: Optional[UUID] = None
     categoria_saber_agricola_id: Optional[int] = None
-    descripcion: Optional[str] = None
-    lengua_id: Optional[int] = None
 
+    descripcion: Optional[str] = None
     descripcion_lengua_orig: Optional[str] = None
+    lengua_id: Optional[int] = None
 
     aprendio_de: Optional[
         Literal[
@@ -177,7 +173,10 @@ class SaberTradicionalUpdate(BaseModel):
         ]
     ] = None
 
-    generaciones_estimadas: Optional[int] = Field(default=None, ge=0)
+    generaciones_estimadas: Optional[int] = Field(
+        default=None,
+        ge=0
+    )
 
     esta_vigente: Optional[bool] = None
     razon_perdida: Optional[str] = None
@@ -185,171 +184,155 @@ class SaberTradicionalUpdate(BaseModel):
     considera_importante: Optional[bool] = None
     importancia_descripcion: Optional[str] = None
 
-    tiene_evidencia_audio: Optional[bool] = None
-    tiene_evidencia_video: Optional[bool] = None
-    tiene_evidencia_foto: Optional[bool] = None
-
-    ruta_archivo_multimedia: Optional[str] = None
-    fecha_registro: Optional[date] = None
     registrado_por: Optional[str] = None
 
 
-class SaberTradicionalOut(SaberTradicionalBase):
-    id: int
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None
+class MultimediaSaberTradicional(BaseModel):
+    tipo_medio: Literal["foto", "audio", "video"]
+    descripcion: Optional[str] = None
+    fecha_captura: Optional[datetime] = None
+
+
+class SaberTradicionalRespuesta(SaberTradicionalBase):
+    id: str
+    registrado_por: Optional[str] = None
+
+    tiene_evidencia_audio: bool = False
+    tiene_evidencia_video: bool = False
+    tiene_evidencia_foto: bool = False
+
+    fecha_registro: date
+    created_at: datetime
+    updated_at: datetime
+
+    multimedia: list = []
 
     model_config = ConfigDict(from_attributes=True)
 
 # --- RITUAL AGRÍCOLA ---
+class RitualProductor(BaseModel):
+    productor_id: UUID
+    rol: Optional[str] = None
+
+
 class RitualAgricolaBase(BaseModel):
     comunidad_id: UUID
-    nombre: str = Field(max_length=200)
 
-    nombre_lengua_orig: Optional[str] = Field(
-        default=None,
-        max_length=200
-    )
-
+    nombre: str = Field(..., min_length=1, max_length=200)
+    nombre_lengua_orig: Optional[str] = None
     lengua_id: Optional[int] = None
 
     tipo_ritual_agricola_id: int
-
     mes_aproximado: Optional[int] = Field(
         default=None,
         ge=1,
         le=12
     )
 
-    vinculado_ciclo_agricola: Optional[
-        Literal[
-            "Primavera-Verano",
-            "Otoño-Invierno",
-            "ambos",
-            "sin_ciclo_fijo"
-        ]
-    ] = None
+    vinculado_ciclo_agricola: Optional[Literal[
+        "Primavera-Verano",
+        "Otoño-Invierno",
+        "ambos",
+        "sin_ciclo_fijo"
+    ]] = None
 
-    descripcion: str
+    descripcion: str = Field(..., min_length=1)
     descripcion_lengua_orig: Optional[str] = None
-
     participantes: Optional[str] = None
     elementos_utilizados: Optional[str] = None
+    lugar_realizacion: Optional[str] = None
 
-    lugar_realizacion: Optional[str] = Field(
-        default=None,
-        max_length=200
-    )
+    frecuencia_actual: Optional[Literal[
+        "anual",
+        "ocasional",
+        "en_desuso",
+        "recuperado",
+        "desconocido"
+    ]] = None
 
-    frecuencia_actual: Optional[
-        Literal[
-            "anual",
-            "ocasional",
-            "en_desuso",
-            "recuperado",
-            "desconocido"
-        ]
-    ] = None
-
-    esta_vigente: Optional[bool] = True
-
+    esta_vigente: bool = True
     razon_perdida: Optional[str] = None
     esfuerzos_recuperacion: Optional[str] = None
 
-    tiene_evidencia_audio: Optional[bool] = False
-    tiene_evidencia_video: Optional[bool] = False
-    tiene_evidencia_foto: Optional[bool] = False
+    productores: list[RitualProductor] = Field(default_factory=list)
 
-    ruta_archivo_multimedia: Optional[str] = None
-    fecha_registro: Optional[date] = None
+
+class RitualAgricolaCrear(RitualAgricolaBase):
     registrado_por: Optional[str] = None
 
 
-class RitualAgricolaCreate(RitualAgricolaBase):
-    pass
-
-
-class RitualAgricolaUpdate(BaseModel):
+class RitualAgricolaActualizar(BaseModel):
     comunidad_id: Optional[UUID] = None
-    nombre: Optional[str] = Field(default=None, max_length=200)
 
-    nombre_lengua_orig: Optional[str] = Field(
-        default=None,
-        max_length=200
-    )
-
+    nombre: Optional[str] = None
+    nombre_lengua_orig: Optional[str] = None
     lengua_id: Optional[int] = None
-    tipo_ritual_agricola_id: Optional[int] = None
 
+    tipo_ritual_agricola_id: Optional[int] = None
     mes_aproximado: Optional[int] = Field(
         default=None,
         ge=1,
         le=12
     )
 
-    vinculado_ciclo_agricola: Optional[
-        Literal[
-            "Primavera-Verano",
-            "Otoño-Invierno",
-            "ambos",
-            "sin_ciclo_fijo"
-        ]
-    ] = None
+    vinculado_ciclo_agricola: Optional[Literal[
+        "Primavera-Verano",
+        "Otoño-Invierno",
+        "ambos",
+        "sin_ciclo_fijo"
+    ]] = None
 
     descripcion: Optional[str] = None
     descripcion_lengua_orig: Optional[str] = None
-
     participantes: Optional[str] = None
     elementos_utilizados: Optional[str] = None
+    lugar_realizacion: Optional[str] = None
 
-    lugar_realizacion: Optional[str] = Field(
-        default=None,
-        max_length=200
-    )
-
-    frecuencia_actual: Optional[
-        Literal[
-            "anual",
-            "ocasional",
-            "en_desuso",
-            "recuperado",
-            "desconocido"
-        ]
-    ] = None
+    frecuencia_actual: Optional[Literal[
+        "anual",
+        "ocasional",
+        "en_desuso",
+        "recuperado",
+        "desconocido"
+    ]] = None
 
     esta_vigente: Optional[bool] = None
-
     razon_perdida: Optional[str] = None
     esfuerzos_recuperacion: Optional[str] = None
 
-    tiene_evidencia_audio: Optional[bool] = None
-    tiene_evidencia_video: Optional[bool] = None
-    tiene_evidencia_foto: Optional[bool] = None
-
-    ruta_archivo_multimedia: Optional[str] = None
-    fecha_registro: Optional[date] = None
+    productores: Optional[list[RitualProductor]] = None
     registrado_por: Optional[str] = None
 
 
-class RitualAgricolaOut(RitualAgricolaBase):
-    id: int
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None
+class RitualAgricolaRespuesta(RitualAgricolaBase):
+    id: str
+
+    registrado_por: Optional[str] = None
+
+    tiene_evidencia_audio: bool = False
+    tiene_evidencia_video: bool = False
+    tiene_evidencia_foto: bool = False
+
+    fecha_registro: date
+    created_at: datetime
+    updated_at: datetime
+
+    multimedia: list = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
-
-
+    
 # --- NARRATIVA ORAL ---
 class NarrativaOralBase(BaseModel):
+
     comunidad_id: UUID
     productor_id: UUID
-    tipo_narrativa_oral_id: int
 
+    tipo_narrativa_oral_id: int
     titulo: Optional[str] = Field(default=None, max_length=300)
     titulo_lengua_orig: Optional[str] = Field(default=None, max_length=300)
     lengua_id: Optional[int] = None
 
-    contenido_resumen: str
+    contenido_resumen: str = Field(..., min_length=1)
     contenido_transcripcion: Optional[str] = None
     contenido_lengua_orig: Optional[str] = None
     temas_principales: Optional[str] = None
@@ -359,27 +342,23 @@ class NarrativaOralBase(BaseModel):
 
     circunstancia_narracion: Optional[str] = None
     audiencia_habitual: Optional[str] = Field(default=None, max_length=100)
+
     aprendio_de: Optional[str] = Field(default=None, max_length=100)
-
     generaciones_estimadas: Optional[int] = Field(default=None, ge=0)
-
-    esta_vigente: Optional[bool] = True
-    tiene_audio: Optional[bool] = False
-    tiene_video: Optional[bool] = False
-
-    ruta_archivo_multimedia: Optional[str] = Field(default=None, max_length=500)
-    fecha_registro: Optional[date] = None
+    esta_vigente: bool = True
 
 
-class NarrativaOralCreate(NarrativaOralBase):
-    pass
+class NarrativaOralCrear(NarrativaOralBase):
+
+    registrado_por: Optional[str] = None
 
 
-class NarrativaOralUpdate(BaseModel):
+class NarrativaOralActualizar(BaseModel):
+
     comunidad_id: Optional[UUID] = None
     productor_id: Optional[UUID] = None
-    tipo_narrativa_oral_id: Optional[int] = None
 
+    tipo_narrativa_oral_id: Optional[int] = None
     titulo: Optional[str] = Field(default=None, max_length=300)
     titulo_lengua_orig: Optional[str] = Field(default=None, max_length=300)
     lengua_id: Optional[int] = None
@@ -393,205 +372,235 @@ class NarrativaOralUpdate(BaseModel):
     descripcion_vinculo_maiz: Optional[str] = None
 
     circunstancia_narracion: Optional[str] = None
-    audiencia_habitual: Optional[str] = Field(default=None, max_length=100)
-    aprendio_de: Optional[str] = Field(default=None, max_length=100)
+    audiencia_habitual: Optional[str] = None
 
+    aprendio_de: Optional[str] = None
     generaciones_estimadas: Optional[int] = Field(default=None, ge=0)
-
     esta_vigente: Optional[bool] = None
-    tiene_audio: Optional[bool] = None
-    tiene_video: Optional[bool] = None
 
-    ruta_archivo_multimedia: Optional[str] = Field(default=None, max_length=500)
-    fecha_registro: Optional[date] = None
-
-
-class NarrativaOralOut(NarrativaOralBase):
-    id: int
     registrado_por: Optional[str] = None
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None
+
+
+class NarrativaOralRespuesta(NarrativaOralBase):
+
+    id: str
+
+    registrado_por: Optional[str] = None
+
+    tiene_audio: bool = False
+    tiene_video: bool = False
+
+    fecha_registro: date
+    created_at: datetime
+    updated_at: datetime
+
+    multimedia: list = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
-
-
+    
 # --- GASTRONOMIA TRADICIONAL ---
+class GastronomiaProductor(BaseModel):
+    productor_id: UUID
+    es_preparador: bool = True
+
+
 class GastronomiaTradicionalBase(BaseModel):
+
     comunidad_id: UUID
 
-    nombre_platillo: str = Field(max_length=200)
+    # Identificación
+    nombre_platillo: str = Field(..., min_length=1, max_length=200)
     nombre_lengua_orig: Optional[str] = Field(default=None, max_length=200)
-
     lengua_id: Optional[int] = None
+
+    # Categoría
     uso_maiz_id: Optional[int] = None
     ocasion_id: Optional[int] = None
 
+    # Ingredientes y preparación
     ingredientes_principales: Optional[str] = None
     descripcion_preparacion: Optional[str] = None
     descripcion_lengua_orig: Optional[str] = None
-
     variedad_maiz_preferida: Optional[str] = Field(default=None, max_length=200)
     color_grano_preferido: Optional[str] = Field(default=None, max_length=100)
 
+    # Valor cultural
     significado_cultural: Optional[str] = None
-
-    vinculo_ritual: Optional[bool] = False
+    vinculo_ritual: bool = False
     ritual_asociado: Optional[str] = Field(default=None, max_length=200)
 
-    frecuencia_preparacion: Optional[
-        Literal[
-            "diaria",
-            "semanal",
-            "mensual",
-            "estacional",
-            "festiva",
-            "en_desuso"
-        ]
-    ] = None
+    # Vigencia
+    frecuencia_preparacion: Optional[Literal[
+        "diaria",
+        "semanal",
+        "mensual",
+        "estacional",
+        "festiva",
+        "en_desuso"
+    ]] = None
 
-    esta_vigente: Optional[bool] = True
+    esta_vigente: bool = True
     razon_perdida: Optional[str] = None
 
-    tiene_foto: Optional[bool] = False
-    tiene_video: Optional[bool] = False
-
-    ruta_archivo_multimedia: Optional[str] = Field(default=None, max_length=500)
-    fecha_registro: Optional[date] = None
+    # Productores relacionados
+    productores: list[GastronomiaProductor] = Field(default_factory=list)
 
 
-class GastronomiaTradicionalCreate(GastronomiaTradicionalBase):
-    pass
+class GastronomiaTradicionalCrear(GastronomiaTradicionalBase):
+
+    registrado_por: Optional[str] = None
 
 
-class GastronomiaTradicionalUpdate(BaseModel):
+class GastronomiaTradicionalActualizar(BaseModel):
+
     comunidad_id: Optional[UUID] = None
 
+    # Identificación
     nombre_platillo: Optional[str] = Field(default=None, max_length=200)
     nombre_lengua_orig: Optional[str] = Field(default=None, max_length=200)
-
     lengua_id: Optional[int] = None
+
+    # Categoría
     uso_maiz_id: Optional[int] = None
     ocasion_id: Optional[int] = None
 
+    # Ingredientes y preparación
     ingredientes_principales: Optional[str] = None
     descripcion_preparacion: Optional[str] = None
     descripcion_lengua_orig: Optional[str] = None
-
     variedad_maiz_preferida: Optional[str] = Field(default=None, max_length=200)
     color_grano_preferido: Optional[str] = Field(default=None, max_length=100)
 
+    # Valor cultural
     significado_cultural: Optional[str] = None
-
     vinculo_ritual: Optional[bool] = None
-    ritual_asociado: Optional[str] = Field(default=None, max_length=200)
+    ritual_asociado: Optional[str] = None
 
-    frecuencia_preparacion: Optional[
-        Literal[
-            "diaria",
-            "semanal",
-            "mensual",
-            "estacional",
-            "festiva",
-            "en_desuso"
-        ]
-    ] = None
+    # Vigencia
+    frecuencia_preparacion: Optional[Literal[
+        "diaria",
+        "semanal",
+        "mensual",
+        "estacional",
+        "festiva",
+        "en_desuso"
+    ]] = None
 
     esta_vigente: Optional[bool] = None
     razon_perdida: Optional[str] = None
 
-    tiene_foto: Optional[bool] = None
-    tiene_video: Optional[bool] = None
+    # Productores
+    productores: Optional[list[GastronomiaProductor]] = None
 
-    ruta_archivo_multimedia: Optional[str] = Field(default=None, max_length=500)
-    fecha_registro: Optional[date] = None
-
-
-class GastronomiaTradicionalOut(GastronomiaTradicionalBase):
-    id: int
     registrado_por: Optional[str] = None
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None
+
+
+class GastronomiaTradicionalRespuesta(GastronomiaTradicionalBase):
+
+    id: str
+
+    registrado_por: Optional[str] = None
+
+    tiene_foto: bool = False
+    tiene_video: bool = False
+
+    fecha_registro: date
+    created_at: datetime
+    updated_at: datetime
+
+    multimedia: list = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
-
-
-class GastronomiaProductorCreate(BaseModel):
-    gastronomia_id: int
-    productor_id: UUID
-    es_preparador: Optional[bool] = True
-
-
-class GastronomiaProductorUpdate(BaseModel):
-    es_preparador: Optional[bool] = None
-
-
-class GastronomiaProductorOut(BaseModel):
-    gastronomia_id: int
-    productor_id: UUID
-    es_preparador: Optional[bool] = True
-
-    model_config = ConfigDict(from_attributes=True)
-
+    
 # --- TRANSMISION CONOCIMIENTO ---
+from typing import Optional, Literal
+from datetime import date, datetime
+from uuid import UUID
+from pydantic import BaseModel, Field
+
+
 class TransmisionConocimientoBase(BaseModel):
 
     productor_id: Optional[UUID] = None
 
-    recibio_conocimiento_familiar: Optional[bool] = False
+    recibio_conocimiento_familiar: bool = False
+
     generacion_transmisora: Optional[
-        Literal["bisabuelos", "abuelos", "padres", "tios", "comunidad", "otro"]
+        Literal[
+            "bisabuelos",
+            "abuelos",
+            "padres",
+            "tios",
+            "comunidad",
+            "otro"
+        ]
     ] = None
 
     edad_inicio_aprendizaje: Optional[int] = Field(
-        None, ge=0, le=100
+        default=None,
+        ge=0,
+        le=100
     )
 
-    transmite_a_hijos: Optional[bool] = False
-    transmite_a_nietos: Optional[bool] = False
-    transmite_a_comunidad: Optional[bool] = False
-    transmite_a_jovenes: Optional[bool] = False
+    transmite_a_hijos: bool = False
+    transmite_a_nietos: bool = False
+    transmite_a_comunidad: bool = False
+    transmite_a_jovenes: bool = False
 
     mecanismo_transmision_id: Optional[int] = None
     descripcion_transmision: Optional[str] = None
 
-    hay_barreras: Optional[bool] = False
-    barrera_migracion_jovenes: Optional[bool] = False
-    barrera_desinteres: Optional[bool] = False
-    barrera_escolarizacion: Optional[bool] = False
-    barrera_cambio_cultivos: Optional[bool] = False
-    barrera_perdida_lengua: Optional[bool] = False
+    hay_barreras: bool = False
+    barrera_migracion_jovenes: bool = False
+    barrera_desinteres: bool = False
+    barrera_escolarizacion: bool = False
+    barrera_cambio_cultivos: bool = False
+    barrera_perdida_lengua: bool = False
     barreras_otras: Optional[str] = None
 
-    percibe_riesgo_perdida: Optional[bool] = False
+    percibe_riesgo_perdida: bool = False
 
     nivel_riesgo_percibido: Optional[
-        Literal["bajo", "medio", "alto", "critico"]
+        Literal[
+            "bajo",
+            "medio",
+            "alto",
+            "critico"
+        ]
     ] = None
 
     descripcion_riesgo: Optional[str] = None
 
-    tiene_iniciativas_preservacion: Optional[bool] = False
+    tiene_iniciativas_preservacion: bool = False
     descripcion_iniciativas: Optional[str] = None
+
     propuestas_preservacion: Optional[str] = None
 
-    fecha_registro: Optional[date] = None
 
-
-class TransmisionConocimientoCreate(TransmisionConocimientoBase):
+class TransmisionConocimientoCrear(TransmisionConocimientoBase):
     pass
 
 
-class TransmisionConocimientoUpdate(BaseModel):
+class TransmisionConocimientoActualizar(BaseModel):
 
     productor_id: Optional[UUID] = None
 
     recibio_conocimiento_familiar: Optional[bool] = None
     generacion_transmisora: Optional[
-        Literal["bisabuelos", "abuelos", "padres", "tios", "comunidad", "otro"]
+        Literal[
+            "bisabuelos",
+            "abuelos",
+            "padres",
+            "tios",
+            "comunidad",
+            "otro"
+        ]
     ] = None
 
     edad_inicio_aprendizaje: Optional[int] = Field(
-        None, ge=0, le=100
+        default=None,
+        ge=0,
+        le=100
     )
 
     transmite_a_hijos: Optional[bool] = None
@@ -611,70 +620,91 @@ class TransmisionConocimientoUpdate(BaseModel):
     barreras_otras: Optional[str] = None
 
     percibe_riesgo_perdida: Optional[bool] = None
+
     nivel_riesgo_percibido: Optional[
-        Literal["bajo", "medio", "alto", "critico"]
+        Literal[
+            "bajo",
+            "medio",
+            "alto",
+            "critico"
+        ]
     ] = None
 
     descripcion_riesgo: Optional[str] = None
 
     tiene_iniciativas_preservacion: Optional[bool] = None
     descripcion_iniciativas: Optional[str] = None
+
     propuestas_preservacion: Optional[str] = None
 
+
+class TransmisionConocimientoRespuesta(TransmisionConocimientoBase):
+
+    id: str
+
     fecha_registro: Optional[date] = None
-
-
-class TransmisionConocimientoOut(TransmisionConocimientoBase):
-
-    id: int
     registrado_por: Optional[str] = None
+
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
-
-    model_config = ConfigDict(from_attributes=True)
-
-
+ 
+ 
 # --- IDENTIDAD CULTURAL ---
+# ============================================================
+# IDENTIDAD CULTURAL
+# ============================================================
+
 class IdentidadCulturalBase(BaseModel):
+
+    # Autoadscripción étnica
     productor_id: Optional[UUID] = None
 
-    se_identifica_etnia: Optional[bool] = False
+    se_identifica_etnia: bool = False
     etnia_nombre: Optional[str] = None
 
-    habla_lengua_originaria: Optional[bool] = False
+    habla_lengua_originaria: bool = False
     lengua_id: Optional[int] = None
+
     nivel_dominio_lengua: Optional[
-        Literal["nativo", "fluido", "basico", "comprende_solo"]
+        Literal[
+            "nativo",
+            "fluido",
+            "basico",
+            "comprende_solo"
+        ]
     ] = None
 
-    maiz_es_parte_identidad: Optional[bool] = False
+    # Vínculo con el maíz
+    maiz_es_parte_identidad: bool = False
     descripcion_vinculo_identidad: Optional[str] = None
     descripcion_vinculo_lengua_orig: Optional[str] = None
 
-    se_siente_orgulloso_maiz_nativo: Optional[bool] = False
+    # Orgullo y valoración
+    se_siente_orgulloso_maiz_nativo: bool = False
     razon_orgullo: Optional[str] = None
 
-    valora_diversidad_variedades: Optional[bool] = False
+    valora_diversidad_variedades: bool = False
     descripcion_valoracion: Optional[str] = None
 
-    se_siente_guardian_semillas: Optional[bool] = False
+    # Sentido de responsabilidad
+    se_siente_guardian_semillas: bool = False
     descripcion_responsabilidad: Optional[str] = None
 
-    percibe_perdida_cultura_maiz: Optional[bool] = False
+    # Cambios en la identidad cultural
+    percibe_perdida_cultura_maiz: bool = False
     descripcion_perdida_cultural: Optional[str] = None
     factores_perdida: Optional[str] = None
 
+    # Apoyos deseados
     apoyos_para_identidad: Optional[str] = None
 
-    fecha_registro: Optional[date] = None
-    registrado_por: Optional[str] = None
 
-
-class IdentidadCulturalCreate(IdentidadCulturalBase):
+class IdentidadCulturalCrear(IdentidadCulturalBase):
     pass
 
 
-class IdentidadCulturalUpdate(BaseModel):
+class IdentidadCulturalActualizar(BaseModel):
+
     productor_id: Optional[UUID] = None
 
     se_identifica_etnia: Optional[bool] = None
@@ -682,8 +712,14 @@ class IdentidadCulturalUpdate(BaseModel):
 
     habla_lengua_originaria: Optional[bool] = None
     lengua_id: Optional[int] = None
+
     nivel_dominio_lengua: Optional[
-        Literal["nativo", "fluido", "basico", "comprende_solo"]
+        Literal[
+            "nativo",
+            "fluido",
+            "basico",
+            "comprende_solo"
+        ]
     ] = None
 
     maiz_es_parte_identidad: Optional[bool] = None
@@ -704,56 +740,57 @@ class IdentidadCulturalUpdate(BaseModel):
     factores_perdida: Optional[str] = None
 
     apoyos_para_identidad: Optional[str] = None
+
+
+class IdentidadCulturalRespuesta(IdentidadCulturalBase):
+
+    id: str
+
     fecha_registro: Optional[date] = None
+    registrado_por: Optional[str] = None
 
-
-class IdentidadCulturalOut(IdentidadCulturalBase):
-    id: int
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
-
-    model_config = ConfigDict(from_attributes=True)
-
-
+    
 # --- NOMBRE LENGUA ORIGINARIA ---
 class NombreLenguaOriginariaBase(BaseModel):
 
+    # Relaciones
     germoplasma_id: Optional[UUID] = None
     lengua_id: Optional[int] = None
     comunidad_id: Optional[UUID] = None
 
-    nombre: str = Field(..., min_length=1, max_length=300)
-
+    # Nombre
+    nombre: str
     transcripcion_fonetica: Optional[str] = None
     escritura_oficial: Optional[str] = None
 
+    # Significado
     significado_literal: Optional[str] = None
     significado_cultural: Optional[str] = None
     contexto_uso: Optional[str] = None
 
-    tiene_variantes: Optional[bool] = False
+    # Variantes
+    tiene_variantes: bool = False
     variantes: Optional[str] = None
 
+    # Fuente
     informante_id: Optional[UUID] = None
-
-    es_nombre_vigente: Optional[bool] = True
-
+    es_nombre_vigente: bool = True
     notas_linguisticas: Optional[str] = None
-    fecha_registro: Optional[date] = None
 
 
-class NombreLenguaOriginariaCreate(NombreLenguaOriginariaBase):
+class NombreLenguaOriginariaCrear(NombreLenguaOriginariaBase):
     pass
 
 
-class NombreLenguaOriginariaUpdate(BaseModel):
+class NombreLenguaOriginariaActualizar(BaseModel):
 
     germoplasma_id: Optional[UUID] = None
     lengua_id: Optional[int] = None
     comunidad_id: Optional[UUID] = None
 
-    nombre: Optional[str] = Field(None, min_length=1, max_length=300)
-
+    nombre: Optional[str] = None
     transcripcion_fonetica: Optional[str] = None
     escritura_oficial: Optional[str] = None
 
@@ -765,90 +802,179 @@ class NombreLenguaOriginariaUpdate(BaseModel):
     variantes: Optional[str] = None
 
     informante_id: Optional[UUID] = None
-
     es_nombre_vigente: Optional[bool] = None
-
     notas_linguisticas: Optional[str] = None
+
+
+class NombreLenguaOriginariaRespuesta(NombreLenguaOriginariaBase):
+
+    id: str
+
     fecha_registro: Optional[date] = None
-
-
-class NombreLenguaOriginariaOut(NombreLenguaOriginariaBase):
-
-    id: int
     registrado_por: Optional[str] = None
+
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
-    model_config = ConfigDict(from_attributes=True)
+# --- MEDIO CULTURAL ---
+class MedioCulturalBase(BaseModel):
 
-class TipoRitualAgricolaBase(BaseModel):
-	nombre: str
-	descripcion: Optional[str] = None
-class TipoRitualAgricolaCreate(TipoRitualAgricolaBase):
-	pass
-class TipoRitualAgricola(TipoRitualAgricolaBase):
-	id: int
-	created_at: datetime | None
-	updated_at: datetime | None
-	class Config:
-		from_attributes = True
+    # Referencia al registro cultural
+    entidad_tipo: Literal[
+        "saber_tradicional",
+        "ritual_agricola",
+        "narrativa_oral",
+        "gastronomia_tradicional",
+        "nombre_lengua_originaria",
+        "identidad_cultural",
+        "transmision_conocimiento",
+        "sesion_entrevista"
+    ]
 
-class TipoNarrativaOralBase(BaseModel):
-	nombre: str
-	descripcion: Optional[str] = None
-class TipoNarrativaOralCreate(TipoNarrativaOralBase):
-	pass
-class TipoNarrativaOral(TipoNarrativaOralBase):
-	id: int
-	created_at: datetime | None
-	updated_at: datetime | None
-	class Config:
-		from_attributes = True
+    entidad_id: str
 
-class CategoriaSaberAgricolaBase(BaseModel):
-	nombre: str
-	descripcion: Optional[str] = None
-class CategoriaSaberAgricolaCreate(CategoriaSaberAgricolaBase):
-	pass
-class CategoriaSaberAgricola(CategoriaSaberAgricolaBase):
-	id: int
-	created_at: datetime | None
-	updated_at: datetime | None
-	class Config:
-		from_attributes = True
+    # Identificación del archivo
+    tipo_medio: Literal[
+        "foto",
+        "audio",
+        "video"
+    ]
 
-class OcasionBase(BaseModel):
-	nombre: str
-	descripcion: Optional[str] = None
-class OcasionCreate(OcasionBase):
-	pass
-class Ocasion(OcasionBase):
-	id: int
-	created_at: datetime | None
-	updated_at: datetime | None
-	class Config:
-		from_attributes = True
+    nombre_archivo: str
 
-class MecanismoTransmisionBase(BaseModel):
-	nombre: str
-	descripcion: Optional[str] = None
-class MecanismoTransmisionCreate(MecanismoTransmisionBase):
-	pass
-class MecanismoTransmision(MecanismoTransmisionBase):
-	id: int
-	created_at: datetime | None
-	updated_at: datetime | None
-	class Config:
-		from_attributes = True
+    # Contexto de captura
+    campo_origen: Optional[str] = None
+    descripcion: Optional[str] = None
 
-class VinculoMaizBase(BaseModel):
-	nombre: str
-	descripcion: Optional[str] = None
-class VinculoMaizCreate(VinculoMaizBase):
-	pass
-class VinculoMaiz(VinculoMaizBase):
-	id: int
-	created_at: datetime | None
-	updated_at: datetime | None
-	class Config:
-		from_attributes = True
+    # Consentimiento
+    consentimiento_verificado: bool = False
+    productor_id: Optional[UUID] = None
+
+    # Metadatos técnicos
+    duracion_seg: Optional[int] = None
+    resolucion: Optional[str] = None
+    peso_kb: Optional[int] = None
+    formato: Optional[str] = None
+
+    # Trazabilidad
+    uuid_envio: Optional[str] = None
+    fecha_captura: Optional[date] = None
+
+
+class MedioCulturalRespuesta(MedioCulturalBase):
+
+    id: str
+    object_key: str
+
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+    url_temporal: Optional[str] = None
+
+class MedioCulturalActualizar(BaseModel):
+
+    campo_origen: Optional[str] = None
+    descripcion: Optional[str] = None
+
+    consentimiento_verificado: Optional[bool] = None
+    productor_id: Optional[UUID] = None
+
+    duracion_seg: Optional[int] = None
+    resolucion: Optional[str] = None
+
+    uuid_envio: Optional[str] = None
+    fecha_captura: Optional[date] = None
+
+# --- USOS DEL MAIZ COSECHADO ---
+class UsoMaizBase(BaseModel):
+    cultivo_id: UUID
+
+    # Distribución porcentual
+    pct_autoconsumo: Optional[int] = Field(None, ge=0, le=100)
+    pct_venta: Optional[int] = Field(None, ge=0, le=100)
+    pct_semilla: Optional[int] = Field(None, ge=0, le=100)
+    pct_forraje: Optional[int] = Field(None, ge=0, le=100)
+    pct_otro: Optional[int] = Field(None, ge=0, le=100)
+    uso_otro_descripcion: Optional[str] = Field(None, max_length=200)
+
+    # Motivación para sembrar
+    motivo_autoconsumo: bool = False
+    motivo_venta: bool = False
+    motivo_tradicion: bool = False
+    motivo_forraje: bool = False
+    motivo_semilla: bool = False
+    motivo_otro: Optional[str] = Field(None, max_length=150)
+
+    # Alimentos elaborados
+    elabora_tortilla: bool = False
+    elabora_tamales: bool = False
+    elabora_atole: bool = False
+    elabora_pozole: bool = False
+    elabora_otros: Optional[str] = Field(None, max_length=200)
+
+    # Sistema de cultivo
+    sistema_cultivo_id: Optional[int] = None
+
+    # Comercialización
+    canal_tienda_local: bool = False
+    canal_mercado_tianguis: bool = False
+    canal_tortilleria: bool = False
+    canal_central_abastos: bool = False
+    canal_venta_directa: bool = False
+    canal_intermediario: bool = False
+    canal_otro: Optional[str] = Field(None, max_length=100)
+
+    precio_kg: Optional[float] = Field(None, ge=0)
+    epoca_venta: Optional[str] = Field(None, max_length=100)
+    produccion_total_kg: Optional[float] = Field(None, ge=0)
+
+    fecha_registro: Optional[date] = None
+
+
+class UsoMaizCrear(UsoMaizBase):
+    pass
+
+
+class UsoMaizActualizar(BaseModel):
+    cultivo_id: Optional[UUID] = None
+
+    pct_autoconsumo: Optional[int] = Field(None, ge=0, le=100)
+    pct_venta: Optional[int] = Field(None, ge=0, le=100)
+    pct_semilla: Optional[int] = Field(None, ge=0, le=100)
+    pct_forraje: Optional[int] = Field(None, ge=0, le=100)
+    pct_otro: Optional[int] = Field(None, ge=0, le=100)
+    uso_otro_descripcion: Optional[str] = Field(None, max_length=200)
+
+    motivo_autoconsumo: Optional[bool] = None
+    motivo_venta: Optional[bool] = None
+    motivo_tradicion: Optional[bool] = None
+    motivo_forraje: Optional[bool] = None
+    motivo_semilla: Optional[bool] = None
+    motivo_otro: Optional[str] = Field(None, max_length=150)
+
+    elabora_tortilla: Optional[bool] = None
+    elabora_tamales: Optional[bool] = None
+    elabora_atole: Optional[bool] = None
+    elabora_pozole: Optional[bool] = None
+    elabora_otros: Optional[str] = Field(None, max_length=200)
+
+    sistema_cultivo_id: Optional[int] = None
+
+    canal_tienda_local: Optional[bool] = None
+    canal_mercado_tianguis: Optional[bool] = None
+    canal_tortilleria: Optional[bool] = None
+    canal_central_abastos: Optional[bool] = None
+    canal_venta_directa: Optional[bool] = None
+    canal_intermediario: Optional[bool] = None
+    canal_otro: Optional[str] = Field(None, max_length=100)
+
+    precio_kg: Optional[float] = Field(None, ge=0)
+    epoca_venta: Optional[str] = Field(None, max_length=100)
+    produccion_total_kg: Optional[float] = Field(None, ge=0)
+
+    fecha_registro: Optional[date] = None
+
+
+class UsoMaizRespuesta(UsoMaizBase):
+    id: str
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None            

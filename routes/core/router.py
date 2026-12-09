@@ -507,10 +507,6 @@ def desactivar_organizacion(
 
     return organizacion
 
-# ============================================================
-# COMUNIDADES
-# ============================================================
-
 @router.get("/comunidades/municipios",
 tags=["Comunidades"])
 def listar_municipios(
@@ -796,10 +792,6 @@ def obtener_comunidad(
         )
 
     return comunidad
-
-# ============================================================
-# API KEYS - AGROPLATAFORMA
-# ============================================================
 
 def generar_api_key():
     """

@@ -76,11 +76,6 @@ router = APIRouter()
 
 admin_required = requiere_rol(Rol.administrador)
 
-
-# ==========================================================
-# MÓDULOS DISPONIBLES PARA EXPORTACIÓN
-# ==========================================================
-
 MODULOS_EXPORTABLES = {
     "productores": {
         "nombre": "Productores",
@@ -138,10 +133,6 @@ def listar_modulos(
         "modulos": MODULOS_EXPORTABLES
     }
 
-# ==========================================================
-# EXPORTACIÓN JSON
-# ==========================================================
-
 @router.get("/{modulo}/json")
 def exportar_json(
     modulo: str,
@@ -191,10 +182,6 @@ def exportar_json(
         status_code=501,
         detail=f"La exportación JSON del módulo '{modulo}' todavía no está implementada"
     )
-
-# ==========================================================
-# TABLAS DISPONIBLES PARA EXPORTACIÓN CSV
-# ==========================================================
 
 TABLAS_POR_MODULO = {
 
@@ -300,9 +287,6 @@ TABLAS_POR_MODULO = {
     ],
 }
 
-# ==========================================================
-# FUNCIONES AUXILIARES PARA CSV
-# ==========================================================
 
 COLUMNAS_EXCLUIDAS = {
     "hashed_password",
@@ -370,10 +354,6 @@ def obtener_datos_tabla(db: Session, esquema: str, nombre_tabla: str):
     resultados = db.execute(consulta).mappings().all()
 
     return columnas, resultados
-
-# ==========================================================
-# EXPORTACIÓN CSV
-# ==========================================================
 
 @router.get("/{modulo}/csv")
 def exportar_csv(
@@ -496,10 +476,6 @@ def convertir_valor_excel(valor):
         return valor
 
     return str(valor)
-
-# ==========================================================
-# EXPORTACIÓN EXCEL
-# ==========================================================
 
 @router.get("/{modulo}/excel")
 def exportar_excel(

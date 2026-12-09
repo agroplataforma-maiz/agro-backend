@@ -220,11 +220,7 @@ def obtener_uso_maiz(
     ).first()
 
     if not uso:
-        raise HTTPException(
-            status_code=404,
-            detail="Uso de maíz no encontrado"
-        )
-
+        raise HTTPException(status_code=404, detail="Uso de maíz no encontrado")
     return uso
 
 

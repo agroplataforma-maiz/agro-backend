@@ -140,10 +140,6 @@ def generar_event_id():
     return f"EVT-{contador['secuencia']:05d}"
 
 
-# ==========================================================
-# MUESTRAS NUTRIMENTALES - POSTGRESQL
-# ==========================================================
-
 @router.post(
     "/muestras-nutrimentales",
     response_model=schemes.MuestraNutrimentalResponse,
@@ -734,10 +730,6 @@ def eliminar_caracterizacion_maiz(
         "id": mongo_id,
     }
 
-# ==========================================================
-# INFORMACION AGRONOMICA - MONGODB
-# ==========================================================
-
 def serializar_informacion_agronomica(documento):
 
     return {
@@ -1009,12 +1001,6 @@ def eliminar_informacion_agronomica(
         "id": mongo_id,
     }
 
-
-# ==========================================================
-# INFORMACION AMBIENTAL - MONGODB
-# ==========================================================
-
-
 def serializar_informacion_ambiental(documento):
     """Convierte un documento ambiental de MongoDB en una respuesta JSON."""
 
@@ -1240,11 +1226,6 @@ def eliminar_informacion_ambiental(
         "mensaje": "Registro de información ambiental eliminado correctamente",
         "id": mongo_id,
     }
-
-# ==========================================================
-# INFORMACION GEOESPACIAL Y FOTOGRAMETRICA - MONGODB
-# ==========================================================
-
 
 def serializar_informacion_geoespacial(documento):
     """Convierte un documento geoespacial de MongoDB en una respuesta JSON."""
@@ -1473,10 +1454,6 @@ def eliminar_informacion_geoespacial(
         "id": mongo_id,
     }
 
-# ==========================================================
-# HISTORIAL TEMPORAL DE PARCELAS - MONGODB
-# ==========================================================
-
 
 def serializar_historial_temporal(documento):
     """Convierte un documento del historial temporal en una respuesta JSON."""
@@ -1702,11 +1679,6 @@ def eliminar_historial_temporal(
         "id": mongo_id,
     }
 
-
-# ==========================================================
-# OBSERVACIONES FENOLOGICAS - MONGODB
-# ==========================================================
-
 def serializar_observacion_fenologica(documento):
     if not documento:
         return None
@@ -1926,7 +1898,6 @@ def listar_observaciones_con_imagenes(
 
     for observacion in observaciones:
 
-        # Obtener las imágenes relacionadas con la observación
         imagenes = multimedia_observaciones_fenologicas_collection.find({
             "observacion_fenologica_id": observacion["_id"],
             "tipo_medio": "imagen"
@@ -1936,7 +1907,6 @@ def listar_observaciones_con_imagenes(
             observacion
         )
 
-        # Agregar las imágenes de la colección multimedia
         datos_observacion["imagenes"] = [
             serializar_multimedia_observacion(imagen)
             for imagen in imagenes
@@ -2046,9 +2016,6 @@ def eliminar_observacion_fenologica(
         "id": mongo_id
     }
 
-# ==========================================================
-# MULTIMEDIA PARA OBSERVACIONES FENOLOGICAS - MONGODB
-# ==========================================================
 
 SECCIONES_FENOTIPICAS = {
     "planta",

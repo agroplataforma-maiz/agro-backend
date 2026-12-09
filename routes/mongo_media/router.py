@@ -1031,10 +1031,6 @@ def subir_evidencia_fenotipica(
             detail="Caracterización de maíz no encontrada"
         )
 
-    # ------------------------------------------------------
-    # 2. VALIDAR DATOS CON PYDANTIC
-    # ------------------------------------------------------
-
     try:
         datos = MultimediaFenotipicaCrear(
             caracterizacion_id=caracterizacion_id,
@@ -1065,10 +1061,6 @@ def subir_evidencia_fenotipica(
             status_code=422,
             detail=e.errors(include_url=False)
         )
-
-    # ------------------------------------------------------
-    # 3. VALIDAR TIPO DE EVIDENCIA Y ARCHIVO
-    # ------------------------------------------------------
 
     tipos_permitidos = {
         "image/jpeg": ".jpg",
@@ -1148,10 +1140,6 @@ def subir_evidencia_fenotipica(
                 detail="Formato de ortomosaico no permitido"
             )
 
-    # ------------------------------------------------------
-    # 4. VALIDAR TAMAÑO DEL ARCHIVO
-    # ------------------------------------------------------
-
     archivo.file.seek(0, 2)
     peso_bytes = archivo.file.tell()
     archivo.file.seek(0)
@@ -1170,9 +1158,6 @@ def subir_evidencia_fenotipica(
             detail="El archivo supera el límite de 100 MB"
         )
 
-    # ------------------------------------------------------
-    # 5. GENERAR RUTA DE ALMACENAMIENTO
-    # ------------------------------------------------------
 
     extension = tipos_permitidos.get(
         archivo.content_type
@@ -1189,10 +1174,6 @@ def subir_evidencia_fenotipica(
         f"{nombre_guardado}"
     )
 
-    # ------------------------------------------------------
-    # 6. SUBIR ARCHIVO A S3/R2
-    # ------------------------------------------------------
-
     try:
         subir_archivo(
             archivo.file,
@@ -1206,75 +1187,55 @@ def subir_evidencia_fenotipica(
             detail="No se pudo subir el archivo al almacenamiento"
         )
 
-    # ------------------------------------------------------
-    # 7. CONSTRUIR METADATOS
-    # ------------------------------------------------------
-
     ahora = datetime.now(timezone.utc)
 
     documento = {
-        # Relaciones
         "caracterizacion_id": caracterizacion_id,
         "parcela_id": caracterizacion.get("parcela_id"),
         "germoplasma_id": caracterizacion.get("germoplasma_id"),
 
-        # Caracterización fenotípica
         "seccion": datos.seccion,
         "caracteristica": datos.caracteristica,
 
-        # Tipo de evidencia
         "tipo_medio": datos.tipo_medio,
         "subtipo": datos.subtipo,
 
-        # Archivo
         "nombre_archivo": archivo.filename or nombre_guardado,
         "nombre_guardado": nombre_guardado,
         "formato": archivo.content_type,
         "peso_kb": round(peso_bytes / 1024, 2),
 
-        # Almacenamiento
         "bucket": AWS_BUCKET,
         "object_key": object_key,
 
-        # Registro de campo
         "registro_campo": datos.registro_campo,
         "campo_origen": datos.campo_origen,
         "uuid_envio": datos.uuid_envio,
 
-        # Información de captura
         "fecha_captura": datos.fecha_captura,
         "modelo_captura": datos.modelo_captura,
         "resolucion": datos.resolucion,
 
-        # Custodio y testimonio
         "nombre_custodio": datos.nombre_custodio,
         "testimonio_custodio": datos.testimonio_custodio,
         "fecha_entrevista": datos.fecha_entrevista,
 
-        # Fotografía histórica
         "es_fotografia_historica": datos.es_fotografia_historica,
         "fecha_historica": datos.fecha_historica,
 
-        # Ubicación geográfica
         "ubicacion": {
             "latitud": datos.latitud,
             "longitud": datos.longitud,
             "descripcion": datos.descripcion_ubicacion
         },
 
-        # Descripción y notas
         "descripcion": descripcion,
         "notas": datos.notas,
 
-        # Auditoría
         "registrado_por": str(usuario["id"]),
         "creado_en": ahora,
         "actualizado_en": ahora
     }
-
-    # ------------------------------------------------------
-    # 8. GUARDAR METADATOS EN MONGODB
-    # ------------------------------------------------------
 
     try:
         resultado = evidencias_fenotipicas_collection.insert_one(
@@ -1292,19 +1253,11 @@ def subir_evidencia_fenotipica(
             detail="No se pudieron guardar los metadatos de la evidencia"
         )
 
-    # ------------------------------------------------------
-    # 9. GENERAR URL TEMPORAL
-    # ------------------------------------------------------
-
     try:
         url_temporal = generar_url_temporal(object_key)
 
     except Exception:
         url_temporal = None
-
-    # ------------------------------------------------------
-    # 10. RESPUESTA
-    # ------------------------------------------------------
 
     return {
         "mensaje": "Evidencia fenotípica registrada correctamente",
@@ -1516,7 +1469,6 @@ def actualizar_evidencia_fenotipica(
             detail="Evidencia fenotípica no encontrada"
         )
 
-    # Recuperar la ubicación existente
     ubicacion_actual = documento.get("ubicacion") or {}
 
     datos_actuales = {
@@ -1545,7 +1497,6 @@ def actualizar_evidencia_fenotipica(
         "notas": documento.get("notas")
     }
 
-    # Aplicar cambios recibidos
     campos = {
         "seccion": seccion,
         "caracteristica": caracteristica,
@@ -1579,7 +1530,6 @@ def actualizar_evidencia_fenotipica(
             archivo.filename or documento.get("nombre_archivo")
         )
 
-    # Validar nuevamente con Pydantic
     try:
         datos_validados = MultimediaFenotipicaCrear(
             **datos_actuales
@@ -1622,7 +1572,6 @@ def actualizar_evidencia_fenotipica(
     nuevo_object_key = None
     object_key_anterior = documento.get("object_key")
 
-    # Reemplazar archivo si se recibió uno nuevo
     if archivo is not None:
         tipos_permitidos = {
             "image/jpeg": ".jpg",
@@ -1756,7 +1705,6 @@ def actualizar_evidencia_fenotipica(
             detail="No se pudieron actualizar los metadatos"
         )
 
-    # Eliminar archivo anterior después de actualizar MongoDB
     if nuevo_object_key and object_key_anterior:
         try:
             eliminar_archivo(object_key_anterior)
@@ -1818,7 +1766,6 @@ def eliminar_evidencia_fenotipica(
 
     object_key = documento.get("object_key")
 
-    # Primero eliminar archivo de S3/R2
     if object_key:
         try:
             eliminar_archivo(object_key)
@@ -1832,7 +1779,6 @@ def eliminar_evidencia_fenotipica(
                 )
             )
 
-    # Después eliminar metadatos de MongoDB
     try:
         resultado = evidencias_fenotipicas_collection.delete_one(
             {"_id": object_id}
@@ -1860,16 +1806,6 @@ def eliminar_evidencia_fenotipica(
         "nombre_archivo": documento.get("nombre_archivo")
     }
 
-
-# ============================================================
-# IMÁGENES DE GERMOPLASMA
-# MongoDB + PostgreSQL + S3/R2
-# ============================================================
-
-
-# ------------------------------------------------------------
-# SUBIR IMAGEN DE GERMOPLASMA
-# ------------------------------------------------------------
 
 @router.post(
     "/germoplasma/{germoplasma_id}/imagenes",
