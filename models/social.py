@@ -159,7 +159,8 @@ class TecnicoProductor(Base):
 
 class ProductorPractica(Base):
     __tablename__ = "productor_practica"
-    __table_args__ = {'schema': 'social'}
+
+    __table_args__ = {"schema": "social"}
     productor_id = Column(UUID(as_uuid=True), ForeignKey("core.productor.id", ondelete="CASCADE", onupdate="CASCADE"), primary_key=True)
     practica_id = Column(Integer, ForeignKey("catalogo.practica_agricola.id", ondelete="CASCADE", onupdate="CASCADE"), primary_key=True)
 

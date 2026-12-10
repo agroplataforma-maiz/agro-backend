@@ -526,19 +526,22 @@ class RedIntercambioOut(RedIntercambioBase):
         from_attributes = True
 
 # --- PRODUCTOR PRACTICA ---
-class ProductorPracticaBase(BaseModel):
-    productor_id: int
+class ProductorPracticaCrear(BaseModel):
+    productor_id: UUID
     practica_id: int
 
-class ProductorPracticaCreate(ProductorPracticaBase):
-    pass
 
-class ProductorPracticaUpdate(ProductorPracticaBase):
-    pass
+class ProductorPracticaActualizar(BaseModel):
+    practica_id_nueva: int
 
-class ProductorPracticaOut(ProductorPracticaBase):
-    class Config:
-        from_attributes = True
+
+class ProductorPracticaRespuesta(BaseModel):
+    productor_id: UUID
+    practica_id: int
+    codigo: str
+    nombre: str
+    descripcion: Optional[str] = None
+    tipo_id: Optional[int] = None
 
 # --- PRODUCTOR LENGUA ---
 class ProductorLenguaBase(BaseModel):

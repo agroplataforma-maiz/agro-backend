@@ -62,6 +62,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import text
 from database import get_db
 from uuid import UUID
 
@@ -71,6 +72,7 @@ from models.agronomico import PracticaAgricola, TipoPractica
 from models.sistema import Usuario
 
 import schemas.social as schemes
+from schemas.social import ProductorPracticaCrear, ProductorPracticaActualizar, ProductorPracticaRespuesta
 import schemas.agronomico as agronomico_schemes
 from schemas.usuarios import Rol
 
@@ -1975,3 +1977,343 @@ def desactivar_informante(
         "informante_id": informante.id,
         "activo": informante.activo
     }
+
+
+@router.get(
+    "/practicas-agricolas",
+    tags=["Practicas De Cultivo"]
+)
+def listar_practicas_agricolas(
+    db: Session = Depends(get_db)
+):
+    try:
+        consulta = text("""
+            SELECT
+                id,
+                codigo,
+                nombre,
+                descripcion,
+                tipo_id
+            FROM catalogo.practica_agricola
+            ORDER BY nombre ASC;
+        """)
+
+        resultado = db.execute(consulta).mappings().all()
+
+        return {
+            "total": len(resultado),
+            "practicas": [dict(fila) for fila in resultado]
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error al consultar el catálogo de prácticas agrícolas: {str(e)}"
+        )
+
+# ============================================================
+# PRODUCTOR - PRÁCTICA AGRÍCOLA
+# ============================================================
+
+@router.post(
+    "/productor-practica",
+    status_code=status.HTTP_201_CREATED,
+    tags=["Practicas De Cultivo"]
+)
+def asociar_practica_productor(
+    datos: ProductorPracticaCrear,
+    db: Session = Depends(get_db)
+):
+
+    # Verificar productor
+    productor = db.execute(
+        text("""
+            SELECT id
+            FROM core.productor
+            WHERE id = :productor_id
+        """),
+        {"productor_id": datos.productor_id}
+    ).first()
+
+    if not productor:
+        raise HTTPException(
+            status_code=404,
+            detail="Productor no encontrado."
+        )
+
+    # Verificar práctica del catálogo
+    practica = db.execute(
+        text("""
+            SELECT id, nombre
+            FROM catalogo.practica_agricola
+            WHERE id = :practica_id
+        """),
+        {"practica_id": datos.practica_id}
+    ).first()
+
+    if not practica:
+        raise HTTPException(
+            status_code=404,
+            detail="La práctica agrícola no existe en el catálogo."
+        )
+
+    # Verificar relación existente
+    existente = db.execute(
+        text("""
+            SELECT 1
+            FROM social.productor_practica
+            WHERE productor_id = :productor_id
+              AND practica_id = :practica_id
+        """),
+        {
+            "productor_id": datos.productor_id,
+            "practica_id": datos.practica_id
+        }
+    ).first()
+
+    if existente:
+        raise HTTPException(
+            status_code=409,
+            detail="El productor ya tiene asociada esta práctica agrícola."
+        )
+
+    try:
+        db.execute(
+            text("""
+                INSERT INTO social.productor_practica (
+                    productor_id,
+                    practica_id
+                )
+                VALUES (
+                    :productor_id,
+                    :practica_id
+                )
+            """),
+            {
+                "productor_id": datos.productor_id,
+                "practica_id": datos.practica_id
+            }
+        )
+
+        db.commit()
+
+        return {
+            "mensaje": "Práctica agrícola asociada correctamente.",
+            "productor_id": str(datos.productor_id),
+            "practica_id": datos.practica_id,
+            "nombre_practica": practica.nombre
+        }
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Error al asociar la práctica agrícola."
+        )
+
+@router.get(
+    "/productor-practica/{productor_id}",
+    response_model=list[ProductorPracticaRespuesta],
+    tags=["Practicas De Cultivo"]
+)
+def listar_practicas_productor(
+    productor_id: UUID,
+    db: Session = Depends(get_db)
+):
+
+    productor = db.execute(
+        text("""
+            SELECT id
+            FROM core.productor
+            WHERE id = :productor_id
+        """),
+        {"productor_id": productor_id}
+    ).first()
+
+    if not productor:
+        raise HTTPException(
+            status_code=404,
+            detail="Productor no encontrado."
+        )
+
+    resultado = db.execute(
+        text("""
+            SELECT
+                pp.productor_id,
+                pa.id AS practica_id,
+                pa.codigo,
+                pa.nombre,
+                pa.descripcion,
+                pa.tipo_id
+            FROM social.productor_practica pp
+            INNER JOIN catalogo.practica_agricola pa
+                ON pp.practica_id = pa.id
+            WHERE pp.productor_id = :productor_id
+            ORDER BY pa.nombre ASC
+        """),
+        {"productor_id": productor_id}
+    ).mappings().all()
+
+    return [dict(fila) for fila in resultado]
+
+@router.get(
+    "/productor-practica",
+    response_model=list[ProductorPracticaRespuesta],
+    tags=["Practicas De Cultivo"]
+)
+def listar_todas_practicas_productores(
+    db: Session = Depends(get_db)
+):
+
+    resultado = db.execute(
+        text("""
+            SELECT
+                pp.productor_id,
+                pa.id AS practica_id,
+                pa.codigo,
+                pa.nombre,
+                pa.descripcion,
+                pa.tipo_id
+            FROM social.productor_practica pp
+            INNER JOIN catalogo.practica_agricola pa
+                ON pp.practica_id = pa.id
+            ORDER BY pp.productor_id, pa.nombre
+        """)
+    ).mappings().all()
+
+    return [dict(fila) for fila in resultado]
+
+@router.put(
+    "/productor-practica/{productor_id}/{practica_id}",
+    tags=["Practicas De Cultivo"]
+)
+def actualizar_practica_productor(
+    productor_id: UUID,
+    practica_id: int,
+    datos: ProductorPracticaActualizar,
+    db: Session = Depends(get_db)
+):
+
+    # Verificar relación actual
+    relacion = db.execute(
+        text("""
+            SELECT 1
+            FROM social.productor_practica
+            WHERE productor_id = :productor_id
+              AND practica_id = :practica_id
+        """),
+        {
+            "productor_id": productor_id,
+            "practica_id": practica_id
+        }
+    ).first()
+
+    if not relacion:
+        raise HTTPException(
+            status_code=404,
+            detail="No se encontró la práctica asociada al productor."
+        )
+
+    # Verificar nueva práctica
+    nueva_practica = db.execute(
+        text("""
+            SELECT id, nombre
+            FROM catalogo.practica_agricola
+            WHERE id = :practica_id
+        """),
+        {"practica_id": datos.practica_id_nueva}
+    ).first()
+
+    if not nueva_practica:
+        raise HTTPException(
+            status_code=404,
+            detail="La nueva práctica no existe en el catálogo."
+        )
+
+    # Evitar duplicados
+    duplicada = db.execute(
+        text("""
+            SELECT 1
+            FROM social.productor_practica
+            WHERE productor_id = :productor_id
+              AND practica_id = :practica_id
+        """),
+        {
+            "productor_id": productor_id,
+            "practica_id": datos.practica_id_nueva
+        }
+    ).first()
+
+    if duplicada:
+        raise HTTPException(
+            status_code=409,
+            detail="El productor ya tiene asociada esa práctica."
+        )
+
+    try:
+        db.execute(
+            text("""
+                UPDATE social.productor_practica
+                SET practica_id = :nueva_practica
+                WHERE productor_id = :productor_id
+                  AND practica_id = :practica_id
+            """),
+            {
+                "nueva_practica": datos.practica_id_nueva,
+                "productor_id": productor_id,
+                "practica_id": practica_id
+            }
+        )
+
+        db.commit()
+
+        return {
+            "mensaje": "Práctica agrícola actualizada correctamente.",
+            "productor_id": str(productor_id),
+            "practica_anterior": practica_id,
+            "practica_nueva": datos.practica_id_nueva,
+            "nombre_practica": nueva_practica.nombre
+        }
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="Error al actualizar la práctica agrícola."
+        )
+
+@router.delete(
+    "/productor-practica/{productor_id}/{practica_id}",
+    tags=["Practicas De Cultivo"]
+)
+def eliminar_practica_productor(
+    productor_id: UUID,
+    practica_id: int,
+    db: Session = Depends(get_db)
+):
+
+    resultado = db.execute(
+        text("""
+            DELETE FROM social.productor_practica
+            WHERE productor_id = :productor_id
+              AND practica_id = :practica_id
+        """),
+        {
+            "productor_id": productor_id,
+            "practica_id": practica_id
+        }
+    )
+
+    if resultado.rowcount == 0:
+        raise HTTPException(
+            status_code=404,
+            detail="No se encontró la práctica asociada al productor."
+        )
+
+    db.commit()
+
+    return {
+        "mensaje": "Práctica agrícola eliminada correctamente.",
+        "productor_id": str(productor_id),
+        "practica_id": practica_id
+    }                 
